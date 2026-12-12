@@ -115,7 +115,7 @@ class PdfEndpointTests(TestCase):
         response = self.upload("scan.pdf")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["error"], "pdf_no_text")
-        self.assertIn("الصور", response.json()["message"])
+        self.assertIn("مقدرناش نقرا", response.json()["message"])
         self.assertEqual(Message.objects.count(), 0)
 
     def test_an_image_with_no_words_in_it_is_refused(self):
