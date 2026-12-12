@@ -16,6 +16,32 @@
   var CSRF = cfg.csrf || '';
   var NUM = ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '١٠', '١١', '١٢', '١٣', '١٤'];
 
+  /* The server answers in Arabic. When the interface is in English, the same
+     condition is said in English here, keyed by the error code the server sends. */
+  var ERR_EN = {
+    not_available: 'Asking questions about a summary is not connected yet.',
+    unsupported_file: 'For now we only read PDFs. Photos are not connected yet.',
+    pdf_no_text: 'These pages have no readable text (they are probably scanned images). Reading photos is not connected yet, so paste the text for now.',
+    pdf_too_large: 'That file is too big. The limit is 15 MB.',
+    pdf_too_many_pages: 'Too many pages. Pick the pages you need (20 at most).',
+    pdf_locked: 'That PDF is locked with a password, so we cannot read it.',
+    pdf_unreadable: 'That file is not readable as a PDF. Try again or paste the text.',
+    text_too_short: 'The text is too short to summarise. Send the whole lesson or a full page.',
+    text_too_long: 'The text is too long. Split it over more than one conversation.',
+    text_required: 'There is no text to summarise.',
+    invalid_length: 'Unknown summary length.',
+    login_required: 'Please sign in first.',
+    not_found: 'Nothing of yours with that number.'
+  };
+
+  function english() {
+    return window.FMTY_I18N && window.FMTY_I18N.get() === 'en';
+  }
+
+  function say(ar, en) {
+    return english() ? en : ar;
+  }
+
   function api(path, options) {
     options = options || {};
     var headers = { Accept: 'application/json' };
@@ -33,7 +59,9 @@
     }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (data) {
         if (!response.ok) {
-          var error = new Error(data.message || 'حصلت مشكلة، جرّبي تاني.');
+          var fallback = say('حصلت مشكلة، جرّبي تاني.', 'Something went wrong. Try again.');
+          var englishMessage = english() ? ERR_EN[data.error] : null;
+          var error = new Error(englishMessage || data.message || fallback);
           error.status = response.status;
           error.code = data.error;
           throw error;
@@ -54,6 +82,7 @@
 
   var LENGTH_ASK = { short: 'short', medium: 'medium', long: 'detailed' };
   var LENGTH_SHOW = { short: 'قصير', medium: 'متوسط', detailed: 'مفصّل' };
+  var LENGTH_SHOW_EN = { short: 'Short', medium: 'Medium', detailed: 'Detailed' };
 
   function whenLabel(iso) {
     if (!iso) return '';
@@ -62,13 +91,13 @@
     var one = 24 * 60 * 60 * 1000;
     var midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
     var day = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-    if (day === midnight) return 'النهارده';
-    if (day === midnight - one) return 'امبارح';
-    return date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+    if (day === midnight) return say('النهارده', 'Today');
+    if (day === midnight - one) return say('امبارح', 'Yesterday');
+    return date.toLocaleDateString(english() ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'short' });
   }
 
   function savedMeta(summary) {
-    var bits = [LENGTH_SHOW[summary.length] || 'ملخص', whenLabel(summary.created_at)];
+    var bits = [LENGTH_SHOW[summary.length] || say('ملخص', 'Summary'), whenLabel(summary.created_at)];
     return bits.filter(Boolean).join(' · ');
   }
 
@@ -97,14 +126,11 @@
     summarize: function (req) {
       var text = (req.text || '').trim();
       var isPdf = req.kind === 'pdf' && req.files && req.files[0];
-      if (req.kind === 'images') {
+      var isImages = req.kind === 'images' && req.files && req.files.length;
+      if (!isPdf && !isImages && (req.kind !== 'text' || !text)) {
         return Promise.reject(new Error(
-          'قراءة الصور لسه مش متوصلة. ارفعي PDF فيه نص، أو الصقي النص دلوقتي.'
-        ));
-      }
-      if (!isPdf && (req.kind !== 'text' || !text)) {
-        return Promise.reject(new Error(
-          'مفيش حاجة نلخصها. ارفعي PDF فيه نص، أو الصقي نص الدرس.'
+          say('مفيش حاجة نلخصها. ارفعي PDF فيه نص، أو الصقي نص الدرس.',
+              'There is nothing to summarise. Upload a PDF that has text, or paste the lesson.')
         ));
       }
       return api('/lakhli/conversations/', {
@@ -113,9 +139,10 @@
       })
         .then(function (created) {
           lastConversation = created.conversation.id;
-          if (isPdf) {
+          if (isPdf || isImages) {
             var form = new FormData();
-            form.append('file', req.files[0]);
+            if (isPdf) form.append('file', req.files[0]);
+            else req.files.forEach(function (file) { form.append('file', file); });
             form.append('pages', req.mode === 'all' ? '' : (req.pages || []).join(','));
             form.append('length', LENGTH_ASK[req.length] || 'medium');
             return api('/lakhli/conversations/' + lastConversation + '/messages/', {
@@ -137,7 +164,9 @@
           var points = pointsFromText(reply.text);
           return {
             title: detail.conversation.title || 'ملخص جديد',
-            meta: (isPdf ? 'PDF · ' : 'نص ملصوق · ') + (LENGTH_SHOW[reply.length] || 'متوسط') + ' · ' + points.length + ' نقط',
+            meta: (isPdf ? 'PDF' : (isImages ? say('صور', 'Photos') : say('نص ملصوق', 'Pasted text'))) + ' · ' +
+              say(LENGTH_SHOW[reply.length] || 'متوسط', LENGTH_SHOW_EN[reply.length] || 'Medium') +
+              ' · ' + points.length + say(' نقط', ' points'),
             points: points
           };
         });
@@ -145,7 +174,10 @@
 
     followUp: function () {
       // A real answer about the capability, not an invented reply about the lesson.
-      return Promise.resolve('السؤال على الملخص لسه مش متوصل. تقدر تلخص نص جديد، أو ترجع لملخص محفوظ من «ملخصاتي».');
+      return Promise.resolve(say(
+        'السؤال على الملخص لسه مش متوصل. تقدر تلخص نص جديد، أو ترجع لملخص محفوظ من «ملخصاتي».',
+        'Asking questions about a summary is not connected yet. You can summarise new text, or open a saved summary.'
+      ));
     }
   };
 
@@ -189,7 +221,7 @@
         return Promise.resolve(item);
       }
       if (kind === 'saved') {
-        if (!lastMessage) return Promise.reject(new Error('مفيش ملخص نحفظه.'));
+        if (!lastMessage) return Promise.reject(new Error(say('مفيش ملخص نحفظه.', 'There is no summary to save.')));
         return api('/lakhli/summaries/', {
           method: 'POST',
           body: { message_id: lastMessage, title: item.title }

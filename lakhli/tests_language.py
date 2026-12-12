@@ -31,8 +31,8 @@ class LanguageContractTests(TestCase):
         body = self.page().content.decode()
         self.assertIn('data-lang="ar"', body)
         self.assertIn('data-lang="en"', body)
-        self.assertIn("Not connected yet", body)
-        self.assertIn("لسه مش متوصل", body)
+        self.assertIn("text read from a photo can contain mistakes", body)
+        self.assertIn("ممكن يكون فيه غلط", body)
 
     def test_the_shared_contract_is_in_the_script(self):
         import pathlib

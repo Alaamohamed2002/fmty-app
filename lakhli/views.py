@@ -14,7 +14,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import extraction, processing, selectors
+from . import extraction, ocr, processing, selectors
 from .models import Conversation, Length, Message, SavedSummary
 
 TITLE_FROM_MESSAGE = 60
@@ -179,23 +179,40 @@ def conversation_messages(request, pk):
         return not_found()
 
     data = payload(request)
-    upload = request.FILES.get("file")
+    uploads = request.FILES.getlist("file")
+    upload = uploads[0] if uploads else None
     if data is None and upload is None:
         return error("bad_json", "الطلب مش مظبوط.")
 
     source_kind = None
     text = ""
     if upload is not None:
-        # The file is read into memory and dropped: nothing is written to disk.
-        if not upload.name.lower().endswith(".pdf"):
-            return error("unsupported_file", "دلوقتي بنقرا PDF بس. الصور لسه مش متوصلة.")
-        try:
-            text, _used = extraction.extract_pdf_text(
-                upload.read(), extraction.parse_pages(data.get("pages") if data else None)
-            )
-        except processing.ProcessingError as exc:
-            return error(exc.code, exc.message)
-        source_kind = Conversation.SourceKind.PDF
+        # Everything here is read in memory and dropped: no file is kept.
+        pages = extraction.parse_pages(data.get("pages") if data else None)
+        name = (upload.name or "").lower()
+        if name.endswith(".pdf"):
+            data_bytes = upload.read()
+            try:
+                text, _used = extraction.extract_pdf_text(data_bytes, pages)
+            except processing.PdfNoText:
+                # the pages are pictures: read them with OCR instead of giving up
+                try:
+                    text, _used = ocr.ocr_pdf_pages(data_bytes, pages)
+                except processing.ProcessingError as exc:
+                    return error(exc.code, exc.message)
+            except processing.ProcessingError as exc:
+                return error(exc.code, exc.message)
+            source_kind = Conversation.SourceKind.PDF
+        elif (upload.content_type or "").startswith("image/") or name.endswith(
+            (".png", ".jpg", ".jpeg", ".webp", ".heic", ".heif")
+        ):
+            try:
+                text = ocr.ocr_uploads(uploads)
+            except processing.ProcessingError as exc:
+                return error(exc.code, exc.message)
+            source_kind = Conversation.SourceKind.IMAGES
+        else:
+            return error("unsupported_file", "بنقرا صور وPDF بس. جرّب صورة أو ملف PDF.")
     else:
         text = (data.get("text") or "").strip()
     if not text:

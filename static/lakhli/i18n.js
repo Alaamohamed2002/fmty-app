@@ -148,6 +148,11 @@
       globe.setAttribute('aria-label', toEn ? 'Switch to Arabic' : 'التبديل للإنجليزي');
       globe.setAttribute('title', toEn ? 'English' : 'العربية');
     }
+    // typed text, messages and summaries follow their own direction, not the interface's
+    Array.prototype.forEach.call(document.querySelectorAll('#txt, #askin, .m, .pt, .card.res h2, #view h1'), function (el) {
+      if (el.id === 'view' || el.tagName === 'H1') return;
+      el.setAttribute('dir', 'auto');
+    });
     Array.prototype.forEach.call(document.querySelectorAll('[data-lang]'), function (el) {
       el.hidden = el.getAttribute('data-lang') !== (toEn ? 'en' : 'ar');
     });

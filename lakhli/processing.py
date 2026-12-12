@@ -105,6 +105,15 @@ class PdfNoText(ProcessingError):
     message = "الصفحات دي مفيهاش نص نقراه (غالبًا صور ممسوحة). قراءة الصور لسه مش متوصلة، فالصق النص دلوقتي."
 
 
+class OcrUnavailable(ProcessingError):
+    code = "ocr_unavailable"
+    message = "قراءة الصور محتاجة ملفات اللغة على السيرفر، وهي مش موجودة دلوقتي. ارفعي PDF فيه نص أو الصقي النص."
+
+    def __init__(self, reason=""):
+        self.reason = reason
+        super().__init__(self.message)
+
+
 class CapabilityUnavailable(ProcessingError):
     """A feature that is planned but not built. Never faked."""
 

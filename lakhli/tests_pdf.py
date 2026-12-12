@@ -118,13 +118,14 @@ class PdfEndpointTests(TestCase):
         self.assertIn("الصور", response.json()["message"])
         self.assertEqual(Message.objects.count(), 0)
 
-    def test_an_image_is_refused_and_named(self):
+    def test_an_image_with_no_words_in_it_is_refused(self):
+        # an icon has no text to read; the answer names that, it does not invent a summary
         response = self.client.post(
             reverse("lakhli_messages", args=[self.conversation.pk]),
             {"file": open(pathlib.Path(settings.BASE_DIR) / "static" / "favicon-32.png", "rb")},
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["error"], "unsupported_file")
+        self.assertIn(response.json()["error"], {"pdf_no_text", "ocr_unavailable"})
 
     def test_nothing_is_written_to_disk(self):
         before = {p for p in pathlib.Path(settings.BASE_DIR).rglob("*") if p.is_file()}

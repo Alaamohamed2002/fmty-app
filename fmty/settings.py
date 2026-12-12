@@ -101,6 +101,11 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+# --- reading photos and scanned pages (offline OCR) -------------------------
+# tesseract's language files live in this project, not in the system: no package
+# install needed. `python manage.py fetch_ocr_data` downloads them.
+FMTY_TESSDATA_DIR = Path(env("FMTY_TESSDATA_DIR", str(BASE_DIR / "tessdata")))
+
 # --- auth flow --------------------------------------------------------------
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
