@@ -27,3 +27,6 @@ html:not(.js) .pages,html:not(.js) .swap{display:grid}
 .tool .soon{font-style:normal;font-size:10.5px;font-weight:700;color:var(--err,#d9a08c);
   border:1px solid currentColor;border-radius:8px;padding:1px 6px;margin-inline-start:6px;
   white-space:nowrap;flex:none}
+
+/* English reads left to right, so the arrows on the landing buttons do too. */
+[dir="ltr"] .cta svg{transform:scaleX(-1)}
