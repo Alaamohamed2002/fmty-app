@@ -68,3 +68,24 @@ languages rather than calling it AI.
 Files: the PDFs are built in memory and streamed; nothing is written to disk for them.
 The answer key refuses to download until the exam is approved, so a paper that goes to
 students can never carry its own answers.
+
+## اشرحلي (the lesson chat)
+
+What leaves the server: the lesson text and the question, sent to Google's Gemini API
+to be answered. This was her decision, and the page says it in one line, including
+that the free plan lets Google use that data to improve its services.
+
+What does not: the key. It is read from the environment (`GEMINI_API_KEY`, or
+`GEMINI_API_KEY_FILE` pointing at a private file) and sent in the `x-goog-api-key`
+header, never in a URL, so it cannot land in an access log. It is never in a template,
+a script, a JSON body or a log line. Checked: the rendered page, every script it
+loads, the templates, the chat code and the git index all contain zero copies of it.
+
+The lesson is never taken from the browser when it is a saved summary: the view loads
+it by id for the signed-in account, and a lesson that is not hers answers JSON 404.
+Pasted lesson text comes from her own request and is capped at 60,000 characters
+(the provider gets the first 20,000, and the prompt says the text was cut).
+
+Limits and honesty: 20 questions per hour per account, kept in the cache, so one
+account cannot use up the free daily quota. The answer is never invented when the
+provider returns nothing: an empty answer is an error, not an empty bubble.

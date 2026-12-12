@@ -8,6 +8,7 @@ urlpatterns = [
     path("", include("accounts.urls")),
     path("", include("lakhli.urls")),
     path("", include("exams.urls")),
+    path("", include("chat.urls")),
     path("robots.txt", views.robots_txt, name="robots"),
     path("sitemap.xml", views.sitemap_xml, name="sitemap"),
     path("admin/", admin.site.urls),

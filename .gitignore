@@ -3,6 +3,9 @@ __pycache__/
 db.sqlite3
 db.sqlite3-journal
 staticfiles/
+.env
+.env.*
+!.env.example
 .venv/
 env/
 *.log

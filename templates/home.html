@@ -105,7 +105,8 @@
     <nav class="nav-hits" aria-label="أقسام الصفحة">
       <a href="#features">المميزات</a>
       <a href="#how">إزاي بيشتغل</a>
-      <a href="#features">لخصلي</a>
+      <a href="{% url 'lakhli_page' %}">لخصلي</a>
+      <a href="{% url 'ask_page' %}">اشرحلي</a>
       <a href="#about">عننا</a>
     </nav>
 
@@ -195,7 +196,7 @@
         <p>أسئلة جاهزة على الدرس اللي شرحته.</p>
       </a>
 
-      <a class="tool" href="#features" data-route="/tool/chat" style="--tint:#c6b4d6;--tintL:#675080" data-reveal>
+      <a class="tool" href="{% url 'ask_page' %}" style="--tint:#c6b4d6;--tintL:#675080" data-reveal>
         <span class="theader">
           <span class="chip"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5a3.5 3.5 0 0 1-3.5 3.5H9l-4.5 3V6.5A3.5 3.5 0 0 1 8 3h8.5A3.5 3.5 0 0 1 20 6.5Z"/><path d="M9 9.5h.01M12.5 9.5h.01M16 9.5h.01"/></svg></span>
           <h3>مساعد الشرح</h3>

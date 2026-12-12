@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "accounts",
     "lakhli",
     "exams",
+    "chat",
 ]
 
 MIDDLEWARE = [
@@ -169,3 +170,14 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": env("FMTY_LOG_LEVEL", "INFO")},
 }
+
+# The lesson chat. Read from the environment, never from a file that ships.
+# GEMINI_API_KEY_FILE is only a convenience for a machine that keeps the key in a
+# private file (mode 0600) instead of an environment variable; the value still never
+# reaches a template, a response or a log line.
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+if not GEMINI_API_KEY:
+    _key_file = os.environ.get("GEMINI_API_KEY_FILE", "")
+    if _key_file and os.path.exists(_key_file):
+        with open(_key_file, encoding="utf-8") as handle:
+            GEMINI_API_KEY = handle.read().strip()

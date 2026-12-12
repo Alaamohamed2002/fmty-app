@@ -68,3 +68,16 @@ automatically; a font missing Latin or the underscore prints boxes instead of "F
 and the blank line, which is how this was caught. To use another font, point
 `FMTY_PDF_FONT` at a `.ttf` that covers both scripts. If no usable font is found, the
 download answers `pdf_unavailable` with a plain message instead of a broken file.
+
+## اشرحلي (the lesson chat)
+
+Needs one environment variable on the host: `GEMINI_API_KEY`, from Google AI Studio.
+A machine that keeps it in a private file can set `GEMINI_API_KEY_FILE` instead
+(mode 0600, read at start-up). No new Python dependency: the call uses `urllib`.
+
+Model pinned: `gemini-3.5-flash-lite`, the one that was tested live on 12 Dec 2026.
+`gemini-3.8-flash` answered HTTP 503 on 2 of 3 calls, so it is deliberately not used.
+
+Free tier is small: the app logs `prompt_tokens` and `candidates_tokens` per call and
+allows 20 questions per hour per account. If the provider answers 429 or 503 the app
+retries once after 1.5 s and then says «الخدمة مشغولة دلوقتي» rather than hanging.
