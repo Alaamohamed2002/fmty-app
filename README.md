@@ -4,7 +4,7 @@ Separate repository for the Django version of FMTY. The public demo on GitHub Pa
 (`Alaamohamed2002/fmty`) stays as it is; this project is the real application and is
 not deployed anywhere yet.
 
-Two milestones are in the repo so far.
+Six milestones are in the repo so far.
 
 1. **Accounts.** The landing page, login and registration talk to a database. An
    account is a real row in the `accounts_user` table, the password is stored hashed
@@ -16,8 +16,14 @@ Two milestones are in the repo so far.
 4. **Hardening.** Login, sign-up and reset throttles, a password policy that refuses the
    email as the password, cookie and header settings, and a review written down in
    `docs/SECURITY.md`.
+5. **اعمل امتحان (the exam tool).** Questions built from a lesson on this machine by
+   fixed rules, a review screen the teacher edits, then two separate PDFs: the paper
+   without answers, and the answer key.
+6. **اشرحلي (the lesson chat).** Its own page: pick a saved summary or paste lesson
+   text, then ask questions that are answered from that lesson only. The lesson and the
+   question go to Google's Gemini API; the key stays on the server.
 
-The eight tool screens, the contact form and deployment are not part of either.
+Five of the eight tool cards, the contact form and deployment are not built.
 
 ## What is real, and what is still a placeholder
 
@@ -33,10 +39,19 @@ Real:
 - CSRF protection on both forms; auth pages are `noindex`; `/robots.txt` and
   `/sitemap.xml` list only the landing page.
 - `/admin/` for staff accounts (Django admin).
+- `/exams/` builds an exam from a saved summary or pasted lesson text, lets the teacher
+  fix any question, and after approval downloads the paper and the answer key as two
+  PDFs with real, selectable Arabic.
+- `/ask/` answers questions about one lesson. A saved summary is loaded on the server by
+  id and checked against the account; pasted lesson text comes from the page itself.
+- `/lakhli/` is the لخصلي tool page: photos, scanned PDFs, pasted text, saved summaries,
+  and the Arabic/English switch.
 
 Still placeholder or missing (unchanged from the demo, tracked before release):
 
-- The eight tool cards on the landing point at `#features`; no tool pages yet.
+- Five of the eight tool cards on the landing («خطة المذاكرة», «خطة اليوم», «ترتيب
+  المهام», «رسائل دينية لطيفة», «حاجة تسلّي») still point at `#features` and now carry a
+  «قريبًا» badge so they do not look like working buttons.
 - «نسيت الباسورد؟» on the login card opens the real reset flow. It sends mail only
   through the local backend until a sending account is set up.
 - The footer links «تواصل» and «الخصوصية» point at `/contact` and `/privacy`,
@@ -112,6 +127,39 @@ python manage.py seed_lakhli_demo            # demo@fmty.local, one conversation
 The seeded lesson is made up (a fictional photosynthesis lesson). The account has no
 usable password, so it cannot be signed into by accident.
 
+## اعمل امتحان (the exam tool)
+
+The teacher picks a saved summary or pastes lesson text, chooses the question types
+(multiple choice, true/false, fill in the blank), a total and a level, and gets
+questions built on this machine by fixed rules, not by a model. Every answer is a word
+or a sentence from that lesson; a blank is never placed on a filler word, and a fill-in
+answer appears exactly once in its sentence. Ten questions over three types split 4/3/3.
+
+The review screen shows the questions as the class will see them, with the answer
+visible and editable inside the edit sheet. After «اعتمد الامتحان» two files download:
+`/exams/<id>/paper.pdf` with no answer line anywhere, and `/exams/<id>/key.pdf` with
+every answer. The key refuses to download until the exam is approved.
+
+The level changes how much help a question gives (whole sentence vs the clause around
+the blank, and how similar the wrong options are), not the skill it asks for. Making
+levels mean "recall / apply / two steps" needs a model.
+
+The lesson text is never stored: it is read on the request and dropped, so an exam
+cannot be used to rebuild the document it came from. Everything is scoped to the
+signed-in account, and another account gets 404 on the exam, its questions and its files.
+
+## اشرحلي (the lesson chat)
+
+`/ask/` is its own page. She picks a saved summary or pastes lesson text, then asks;
+the answer comes from that lesson only, in the language of the question, and says so
+when the lesson does not cover it. 20 questions per hour per account.
+
+The lesson and the question go to Google's Gemini API, which she approved, and the page
+says so in one line. The key is read from the environment, sent in the `x-goog-api-key`
+header (never a URL), and never appears in a page, a script, a JSON body or a log line.
+Every failure has its own Arabic message: key missing, busy, upstream error, timeout,
+throttle. Model pinned: `gemini-3.5-flash-lite`, the one tested live on 12 Dec 2026.
+
 ## Run it locally
 
 ```bash
@@ -132,7 +180,7 @@ python manage.py createsuperuser        # asks for email + password
 ## Tests
 
 ```bash
-python manage.py test          # 89 behaviour tests, no browser needed
+python manage.py test          # 197 behaviour tests, no browser needed
 ```
 
 Accounts: registration writes one user with a hashed password, role and name;
@@ -173,6 +221,9 @@ python tools/ui_check.py            # drives the real forms, writes screenshots 
 | `FMTY_DEBUG` | `1` | set `0` in production (turns on SSL redirect, secure cookies, HSTS) |
 | `FMTY_ALLOWED_HOSTS` | `127.0.0.1,localhost` | comma separated |
 | `FMTY_SITE_URL` | `http://127.0.0.1:8000` | used for canonical, Open Graph and sitemap URLs |
+| `GEMINI_API_KEY` | empty | the lesson chat; without it the page says it is not set up |
+| `GEMINI_API_KEY_FILE` | empty | a private file (0600) holding the same key, for hosts that prefer that |
+| `FMTY_PDF_FONT` | bundled DejaVu | a `.ttf` that covers Arabic and Latin, if the bundled one is not wanted |
 | `FMTY_DB_ENGINE` | sqlite | set `postgres` to use the Postgres block |
 | `FMTY_DB_NAME`, `FMTY_DB_USER`, `FMTY_DB_PASSWORD`, `FMTY_DB_HOST`, `FMTY_DB_PORT` | — | Postgres connection |
 
@@ -186,6 +237,9 @@ fmty/                 project settings, urls, wsgi/asgi, context processor
 accounts/             custom User (email login, name, role), forms, views, tests
 lakhli/               لخصلي: conversations, messages, saved summaries, local summarizer,
                       JSON endpoints, selectors (all reads scoped to one user), seed command
+exams/                اعمل امتحان: models, the question rules, the two PDFs, endpoints, tests
+chat/                 اشرحلي: the page, the ask endpoint, the provider call, tests
+static/fonts/         the two DejaVu files the exam PDFs need (Arabic + Latin in one font)
 templates/home.html   the landing page
 templates/auth.html   the login/register card (both faces, one template)
 templates/robots.txt, sitemap.xml

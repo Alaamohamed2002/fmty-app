@@ -21,3 +21,9 @@ html:not(.js) .pages,html:not(.js) .swap{display:grid}
 /* لخصلي: the header's language button and the two-language note */
 .lakhli-head .globe{color:inherit}
 [data-lang][hidden]{display:none}
+
+/* the five cards whose tool does not exist yet say so, instead of looking like a
+   button that does nothing */
+.tool .soon{font-style:normal;font-size:10.5px;font-weight:700;color:var(--err,#d9a08c);
+  border:1px solid currentColor;border-radius:8px;padding:1px 6px;margin-inline-start:6px;
+  white-space:nowrap;flex:none}
