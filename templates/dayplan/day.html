@@ -1,0 +1,59 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark"
+      data-title-ar="FMTY — خطة اليوم" data-title-en="FMTY — Today's plan">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMTY — خطة اليوم</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0c10" id="theme-color">
+<link rel="icon" href="{% static 'favicon-32.png' %}" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="{% static 'lakhli/lakhasly.css' %}">
+<link rel="stylesheet" href="{% static 'dayplan/day.css' %}">
+<link rel="stylesheet" href="{% static 'site.css' %}">
+<script>(function(){try{var l=localStorage.getItem('fmty-lang');if(l!=='ar'&&l!=='en'){l='ar';}document.documentElement.lang=l;document.documentElement.dir=(l==='en')?'ltr':'rtl';var s=localStorage.getItem('fmty-theme');var m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=(s==='light'||s==='dark')?s:m;}catch(e){}document.documentElement.classList.add('js');})();</script>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a class="back" href="{% url 'home' %}" id="back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg><span data-lang="ar">الأدوات</span><span data-lang="en" hidden>Tools</span></a>
+    <div class="logo"><span class="stamp"><img src="{% static 'lakhli/assets/mark-128.webp' %}" alt="" width="39" height="39"></span><bdi><b>FMTY</b></bdi></div>
+    <button class="ico globe" type="button" id="lang-toggle" aria-label="التبديل للإنجليزي" title="العربية"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18m0-18a15 15 0 0 0 0 18"/></svg></button>
+    <button class="ico" type="button" id="theme-toggle" aria-label="تبديل الوضع"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></button>
+  </header>
+
+  <main class="wrap" id="view" tabindex="-1">
+    <p class="tag"><span data-lang="ar">خطة اليوم</span><span data-lang="en" hidden>Today's plan</span></p>
+    <h1><span data-lang="ar">اكتبي مهامك ومدتها، وأنا أرتّبها على ساعات يومك.</span><span data-lang="en" hidden>Write your tasks and how long they take, and the hours of your day get filled in.</span></h1>
+    <p class="sub"><span data-lang="ar">من وقت ما تصحي لوقت ما تنامي، اللي تحدديهم انتي. وتقدري تعدّلي أي حاجة بعد كده.</span><span data-lang="en" hidden>From when you wake to when you sleep, the times you set. You can edit any part afterwards.</span></p>
+
+    <div class="card">
+      <p class="lbl"><span data-lang="ar">وقت فراغك</span><span data-lang="en" hidden>Your free time</span>
+        <em id="window-total"></em></p>
+      <p class="hint note"><span data-lang="ar">حددي الأوقات اللي انتي فاضية فيها فعلاً. المهام بتتحط جوه الأوقات دي بس.</span><span data-lang="en" hidden>Set the times you are actually free. Tasks go inside those windows only.</span></p>
+      <div id="windows"></div>
+      <button class="btn ghost" type="button" id="add-window">
+        <span data-lang="ar">+ زوّدي وقت فراغ</span><span data-lang="en" hidden>+ Add a free window</span>
+      </button>
+
+      <p class="lbl"><span data-lang="ar">المهام</span><span data-lang="en" hidden>Tasks</span>
+        <em id="task-total"></em></p>
+      <div id="tasks"></div>
+      <button class="btn ghost" type="button" id="add-task">
+        <span data-lang="ar">+ زوّدي مهمة</span><span data-lang="en" hidden>+ Add a task</span>
+      </button>
+      <button class="btn" type="button" id="build">
+        <span data-lang="ar">رتّبي اليوم</span><span data-lang="en" hidden>Lay out the day</span>
+      </button>
+      <p class="hint"><span data-lang="ar">الخطة بتتحفظ في المتصفح ده بس، مش في الحساب لسه.</span><span data-lang="en" hidden>The plan is kept in this browser only, not in the account yet.</span></p>
+    </div>
+
+    <div id="plan-result" aria-live="polite"></div>
+  </main>
+</div>
+<noscript><p class="demo">الصفحة محتاجة جافاسكريبت. / This page needs JavaScript.</p></noscript>
+<script>window.FMTY_DAY = { plan: "{% url 'day_plan' %}", csrf: "{{ csrf_token }}" };</script>
+<script src="{% static 'lakhli/i18n.js' %}" defer></script>
+<script src="{% static 'dayplan/day.js' %}" defer></script>
+</body>
+</html>
