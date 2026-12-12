@@ -147,3 +147,65 @@ class EndpointTests(TestCase):
         html = self.client.get(reverse("home")).content.decode()
         self.assertIn(f'href="{reverse("day_page")}"', html)
         self.assertNotIn('<h3>خطة اليوم</h3><span class="soon">', html)
+
+
+class DayPlanAccountTests(TestCase):
+    """Her day lives on her account now, not in the browser."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="day@example.com", password=PASSWORD, name="يوم"
+        )
+        self.client.force_login(self.user)
+
+    def post(self, name, payload):
+        return self.client.post(
+            reverse(name), data=json.dumps(payload), content_type="application/json"
+        )
+
+    def test_state_needs_a_signed_in_account(self):
+        self.client.logout()
+        response = self.client.get(reverse("day_state"))
+        self.assertIn(response.status_code, (302, 403))
+
+    def test_empty_day_at_first(self):
+        body = self.client.get(reverse("day_state")).json()["day"]
+        self.assertEqual(body["windows"], [])
+        self.assertEqual(body["tasks"], [])
+
+    def test_saving_then_reading_it_back(self):
+        payload = {
+            "windows": [{"start": "07:00", "end": "08:15"}, {"start": "21:00", "end": "23:00"}],
+            "tasks": [{"title": "تحضير درس", "minutes": 60, "fixed": ""}],
+        }
+        saved = self.post("day_save", payload)
+        self.assertEqual(saved.status_code, 200)
+        body = self.client.get(reverse("day_state")).json()["day"]
+        self.assertEqual([w["start"] for w in body["windows"]], ["07:00", "21:00"])
+        self.assertEqual(body["tasks"][0]["title"], "تحضير درس")
+
+    def test_a_fixed_task_keeps_its_time(self):
+        payload = {
+            "windows": [{"start": "14:00", "end": "16:00"}],
+            "tasks": [{"title": "حصة", "minutes": 60, "fixed": "14:30"}],
+        }
+        self.post("day_save", payload)
+        body = self.client.get(reverse("day_state")).json()["day"]
+        self.assertEqual(body["tasks"][0]["fixed"], "14:30")
+
+    def test_a_day_that_cannot_be_laid_out_is_not_stored(self):
+        response = self.post("day_save", {"windows": [], "tasks": [{"title": "حاجة", "minutes": 30}]})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"], "bad_window")
+        self.assertEqual(self.client.get(reverse("day_state")).json()["day"]["windows"], [])
+
+    def test_another_account_has_its_own_day(self):
+        self.post(
+            "day_save",
+            {"windows": [{"start": "07:00", "end": "09:00"}], "tasks": [{"title": "بتاعتي", "minutes": 30}]},
+        )
+        other = User.objects.create_user(email="other-day@example.com", password=PASSWORD, name="تاني")
+        self.client.force_login(other)
+        body = self.client.get(reverse("day_state")).json()["day"]
+        self.assertEqual(body["tasks"], [])
+        self.assertEqual(body["windows"], [])

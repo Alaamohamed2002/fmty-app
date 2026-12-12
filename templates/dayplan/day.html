@@ -45,14 +45,14 @@
       <button class="btn" type="button" id="build">
         <span data-lang="ar">رتّبي اليوم</span><span data-lang="en" hidden>Lay out the day</span>
       </button>
-      <p class="hint"><span data-lang="ar">الخطة بتتحفظ في المتصفح ده بس، مش في الحساب لسه.</span><span data-lang="en" hidden>The plan is kept in this browser only, not in the account yet.</span></p>
+      <p class="hint"><span data-lang="ar">وقت فراغك ومهامك بيتحفظوا في حسابك، فتلاقيهم على أي جهاز تدخلي منه.</span><span data-lang="en" hidden>Your free time and tasks are saved on your account, so they are there on any device you sign in from.</span></p>
     </div>
 
     <div id="plan-result" aria-live="polite"></div>
   </main>
 </div>
 <noscript><p class="demo">الصفحة محتاجة جافاسكريبت. / This page needs JavaScript.</p></noscript>
-<script>window.FMTY_DAY = { plan: "{% url 'day_plan' %}", csrf: "{{ csrf_token }}" };</script>
+<script>window.FMTY_DAY = { plan: "{% url 'day_plan' %}", state: "{% url 'day_state' %}", save: "{% url 'day_save' %}", csrf: "{{ csrf_token }}" };</script>
 <script src="{% static 'lakhli/i18n.js' %}" defer></script>
 <script src="{% static 'dayplan/day.js' %}" defer></script>
 </body>

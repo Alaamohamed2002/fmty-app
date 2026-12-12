@@ -1,9 +1,9 @@
 /* FMTY خطة اليوم: her tasks, placed inside the free windows she sets.
 
    The server lays the day out; this file only collects the windows and tasks, shows
-   the result, and lets her edit any of it and lay it out again. The plan and the tasks
-   are kept in this browser (localStorage) so a reload does not lose them; nothing is
-   sent anywhere except to this app's own endpoint.
+   the result, and lets her edit any of it and lay it out again. Her windows and tasks
+   are saved on her account, so they follow her to another device; a copy also sits in
+   this browser as a fallback if the network drops.
 */
 (function () {
   'use strict';
@@ -46,10 +46,25 @@
     return String(value).replace(/\d/g, function (digit) { return digits[Number(digit)]; });
   }
 
+  var saveTimer = null;
+
   function save() {
     try {
       localStorage.setItem(STORE, JSON.stringify({ windows: S.windows, tasks: S.tasks }));
     } catch (e) {}
+    if (!cfg.save) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(pushToAccount, 600);
+  }
+
+  function pushToAccount() {
+    if (!cfg.save) return;
+    fetch(cfg.save, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF, Accept: 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ windows: S.windows, tasks: S.tasks })
+    }).catch(function () {});
   }
 
   function load() {
@@ -309,9 +324,30 @@
     }
   }
 
+  function adopt(data) {
+    if (!data) return false;
+    var windows = data.windows;
+    var tasks = data.tasks;
+    var used = false;
+    if (Array.isArray(windows) && windows.length) { S.windows = windows; used = true; }
+    if (Array.isArray(tasks) && tasks.length) { S.tasks = tasks; used = true; }
+    return used;
+  }
+
   function boot() {
     load();
     renderInputs();
+    if (cfg.state) {
+      fetch(cfg.state, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+          if (adopt(data && data.day)) {
+            renderInputs();
+            if (S.tasks.length && S.tasks[0].title) build();
+          }
+        })
+        .catch(function () {});
+    }
     var host = $('#view');
     if (host) {
       host.addEventListener('click', onClick);
