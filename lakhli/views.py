@@ -9,6 +9,9 @@ import json
 from functools import wraps
 
 from django.http import JsonResponse
+from django.urls import reverse
+from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import processing, selectors
@@ -105,6 +108,20 @@ def summary_json(summary):
         "conversation_id": summary.conversation_id,
         "created_at": iso(summary.created_at),
     }
+
+
+@never_cache
+def page(request):
+    """The لخصلي screen itself. Signed in only: everything it shows belongs to one account.
+
+    A person who is not signed in is sent to the login screen (and brought back here
+    afterwards), not given a JSON error: this is a page, not an endpoint.
+    """
+    if not request.user.is_authenticated:
+        return redirect(f"{reverse('login')}?next={request.path}")
+    response = render(request, "lakhli/lakhasly.html")
+    response["X-Robots-Tag"] = "noindex"
+    return response
 
 
 @require_GET
