@@ -55,3 +55,16 @@ backend and no real mail leaves the machine.
 
 - No account was created, no domain bought, no mail sent, no credentials handled.
 - No deployment configuration was committed for a host that has not been chosen.
+
+## Exam PDFs (اعمل امتحان)
+
+Two files download from `/exams/<id>/paper.pdf` and `/exams/<id>/key.pdf`. They are
+built with reportlab, so the host needs the three packages in `requirements.txt`
+(reportlab, arabic-reshaper, python-bidi).
+
+They also need a font that covers Arabic letters, Latin letters, digits and the marks
+around them. Two DejaVu files ship in `static/fonts/` (1.7 MB) and are picked
+automatically; a font missing Latin or the underscore prints boxes instead of "FMTY"
+and the blank line, which is how this was caught. To use another font, point
+`FMTY_PDF_FONT` at a `.ttf` that covers both scripts. If no usable font is found, the
+download answers `pdf_unavailable` with a plain message instead of a broken file.

@@ -48,3 +48,23 @@ was attempted; this is a read of the code plus the tests that hold the behaviour
    are set the site must stay off the public internet.
 7. **Backups.** The database holds the only copy of accounts; a restore has never been
    rehearsed.
+
+## اعمل امتحان (exam backend)
+
+What is stored: the exam itself (title, types, number, level, language, status) and its
+questions with their answers. The lesson text a teacher pastes is read on the request
+and dropped; it is never written to a column, so an exam can never be used to rebuild
+the document it came from. The only slice that stays is a short title taken from the
+first line.
+
+Scoping: every endpoint and both files go through `exams/selectors.py`, filtered by the
+signed-in account. Another account gets 404 on the exam, its questions, its approval
+and its PDFs (covered by `exams/tests_api.py::IsolationTests`).
+
+Where the processing happens: `exams/generate.py` runs on our own server with fixed
+rules. No network call, no model, no outside service. The page says this in both
+languages rather than calling it AI.
+
+Files: the PDFs are built in memory and streamed; nothing is written to disk for them.
+The answer key refuses to download until the exam is approved, so a paper that goes to
+students can never carry its own answers.
