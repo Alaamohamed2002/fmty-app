@@ -19,9 +19,9 @@
     'الرئيسية': 'Home',
     'المحادثات': 'Conversations',
     'ملخصاتي': 'My summaries',
-    'ارفع PDF أو الصق الدرس.': 'Upload a PDF or paste the lesson.',
-    'تلخيص الـPDF اللي فيه نص، والنص اللي بتلزقيه، بيتحفظ في حسابك. الصور لسه مش متوصلة.':
-      'A PDF with real text, or pasted text, is summarised and kept in your account. Photos are not connected yet.',
+    'ارفع صورة أو PDF، أو الصق الدرس.': 'Upload a photo or a PDF, or paste the lesson.',
+    'الصور والـPDF والنص الملصوق كلهم بيتلخصوا، والملخص بيتحفظ في حسابك. اللي بنقراه من الصور ممكن يكون فيه غلط.':
+      'Photos, PDFs and pasted text are all summarised, and the summary is kept in your account. Text read from a photo can contain mistakes.',
     'صوّر صفحة': 'Photograph a page',
     'لسه مش متوصل': 'not connected yet',
     'افتح الكاميرا وصوّر من الكتاب': 'Open the camera and shoot the book',

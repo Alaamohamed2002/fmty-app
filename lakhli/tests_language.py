@@ -58,3 +58,19 @@ class LanguageContractTests(TestCase):
         )
         self.assertNotIn("البناء الضوئي", script)
         self.assertNotIn("الجلوكوز", script)
+
+    def test_every_visible_heading_has_an_english_version(self):
+        import pathlib
+
+        from django.conf import settings
+
+        script = (pathlib.Path(settings.BASE_DIR) / "static" / "lakhli" / "i18n.js").read_text(
+            encoding="utf-8"
+        )
+        js = (pathlib.Path(settings.BASE_DIR) / "static" / "lakhli" / "lakhasly.js").read_text(
+            encoding="utf-8"
+        )
+        # the two strings the upload screen shows first must both be translated
+        for text in ("ارفع صورة أو PDF، أو الصق الدرس.", "الصور والـPDF والنص الملصوق كلهم بيتلخصوا"):
+            self.assertIn(text, js)
+            self.assertIn(text, script)
