@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "lakhli",
     "exams",
     "chat",
+    "roadmap",
 ]
 
 MIDDLEWARE = [

@@ -1,0 +1,290 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-12",
+  "language": "ar-EG",
+  "notes_ar": "كل لينك في الملف اتفتح واتأكد منه يوم 2026-12-12. المصادر كلها مجانية.",
+  "tracks": [
+    {
+      "id": "frontend",
+      "name_ar": "الفرونت إند",
+      "name_en": "Front-End Development",
+      "keywords": [
+        "فرونت اند",
+        "فرونت إند",
+        "فرونت",
+        "واجهات أمامية",
+        "تطوير الويب",
+        "frontend",
+        "front-end",
+        "front end",
+        "web development",
+        "web dev"
+      ],
+      "summary_ar": "مسار من الصفر لحد ما تبني موقع كامل وتنشره: هيكل الصفحة، بعدين الشكل، بعدين المنطق بـJavaScript، وتتعلم تحفظ شغلك على GitHub، وبعدها TypeScript وReact وNext.js. الترتيب متعمد: كل خطوة بتبني على اللي قبلها.",
+      "level": "من الصفر",
+      "total_weeks": "24–30",
+      "steps": [
+        {
+          "id": "html",
+          "order": 1,
+          "name": "HTML",
+          "subtitle_ar": "هيكل الصفحة",
+          "weeks": "2",
+          "why_ar": "دي أساس أي صفحة على الويب. من غيرها مفيش حاجة تتبني.",
+          "goal_ar": "تعرف تكتب صفحة كاملة بإيدك: عناوين وباراجرافات وصور ولينكات وفورمز.",
+          "learn_ar": [
+            "الوسوم الأساسية وبنية صفحة HTML",
+            "العناصر الدلالية: header و nav و main و section و footer",
+            "اللينكات والصور والقوايم",
+            "الفورمز وحقول الإدخال",
+            "الجداول والـ meta tags",
+            "أساسيات الوصول: alt للصور و label للحقول"
+          ],
+          "project_ar": "صفحة شخصية بسيطة فيها صورة ونبذة ولينكات، من غير أي CSS.",
+          "resources": [
+            {
+              "title_ar": "كورس HTML كامل بالعربي — أكاديمية الزيرو",
+              "url": "https://elzero.org/learn-html/",
+              "lang": "ar",
+              "provider": "أكاديمية الزيرو",
+              "kind": "course",
+              "free": true,
+              "note_ar": "الصفحة فيها مقدمة الكورس وخطة دراسة بالأسابيع وتكليفات بعد كل مجموعة دروس، والفيديوهات متجمعة عليها."
+            },
+            {
+              "title_ar": "Structuring content with HTML — MDN",
+              "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content",
+              "lang": "en",
+              "provider": "MDN",
+              "kind": "docs",
+              "free": true,
+              "note_ar": "مرجع إنجليزي مختصر لو حبيتي تتأكدي من حاجة أو تفهميها بعمق أكتر."
+            }
+          ]
+        },
+        {
+          "id": "css",
+          "order": 2,
+          "name": "CSS",
+          "subtitle_ar": "شكل الصفحة وتجاوبها",
+          "weeks": "3",
+          "why_ar": "بعد ما الصفحة بقى ليها هيكل، الـCSS هو اللي بيخليها تبان حلوة وتظبط على الموبايل.",
+          "goal_ar": "تنسّقي أي صفحة وتخليها تتظبط على شاشة الموبايل والكمبيوتر.",
+          "learn_ar": [
+            "المحددات (selectors) والـ box model",
+            "الألوان والخطوط والمسافات",
+            "Flexbox و Grid",
+            "التجاوب مع الشاشات بـ media queries",
+            "الـ transitions والحركة البسيطة",
+            "تنظيم ملف الـCSS وتسمية الكلاسات"
+          ],
+          "project_ar": "نفس صفحتك الشخصية بعد التنسيق، وتتظبط على شاشة 390px زي الكمبيوتر.",
+          "resources": [
+            {
+              "title_ar": "كورس CSS كامل بالعربي — أكاديمية الزيرو",
+              "url": "https://elzero.org/learn-css/",
+              "lang": "ar",
+              "provider": "أكاديمية الزيرو",
+              "kind": "course",
+              "free": true,
+              "note_ar": "الكورس 88 درس متقسمين على الصفحة، ومعاه تكليفات وخطة دراسة."
+            },
+            {
+              "title_ar": "Learn CSS — web.dev",
+              "url": "https://web.dev/learn/css",
+              "lang": "en",
+              "provider": "Google web.dev",
+              "kind": "course",
+              "free": true,
+              "note_ar": "كورس إنجليزي مرتب في وحدات صغيرة، مفيد للمراجعة السريعة."
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "order": 3,
+          "name": "JavaScript",
+          "subtitle_ar": "منطق الصفحة والتفاعل",
+          "weeks": "8",
+          "why_ar": "دي أهم خطوة في المسار كله. لو الأساس هنا ضعيف، React وNext.js هيبقوا حفظ مش فهم.",
+          "goal_ar": "تخلي الصفحة تتفاعل مع المستخدم وتجيب بيانات من API.",
+          "learn_ar": [
+            "المتغيرات والأنواع والعمليات",
+            "الدوال والشرط والحلقات",
+            "المصفوفات والكائنات",
+            "التعامل مع الـ DOM والأحداث",
+            "ES6+: destructuring و modules و template literals",
+            "async/await و fetch",
+            "localStorage وحفظ البيانات في المتصفح"
+          ],
+          "project_ar": "تطبيق تودو ليست أو كويز صغير بيحفظ البيانات بعد ما تقفلي الصفحة.",
+          "resources": [
+            {
+              "title_ar": "كورس JavaScript كامل بالعربي — أكاديمية الزيرو",
+              "url": "https://elzero.org/learn-javascript/",
+              "lang": "ar",
+              "provider": "أكاديمية الزيرو",
+              "kind": "course",
+              "free": true,
+              "note_ar": "الكورس الطويل بتاع الزيرو (188 درس في خطة الدراسة)، خديه على أسابيع ومتستعجليش."
+            },
+            {
+              "title_ar": "The Modern JavaScript Tutorial — javascript.info",
+              "url": "https://javascript.info/",
+              "lang": "en",
+              "provider": "javascript.info",
+              "kind": "docs",
+              "free": true,
+              "note_ar": "أحسن مرجع إنجليزي للغة، فيه تمارين محلولة بعد كل درس."
+            }
+          ]
+        },
+        {
+          "id": "git",
+          "order": 4,
+          "name": "Git و GitHub",
+          "subtitle_ar": "حفظ نسخ الشغل",
+          "weeks": "1",
+          "why_ar": "مش موجودة في القايمة اللي كتبتيها بس مفيش شغل فرونت إند من غيرها: بيها بتحفظي نسخ من كودك وبتنشري شغلك وبتشتغلي في فريق.",
+          "goal_ar": "تحفظي نسخ من مشروعك وترفعيه على GitHub وتشتغلي على برانش وتدمجيه.",
+          "learn_ar": [
+            "init و add و commit",
+            "log و diff والرجوع لنسخة قديمة",
+            "branch و merge",
+            "الريبو البعيد: remote و push و pull",
+            "pull request على GitHub",
+            "حل التعارضات (conflicts)"
+          ],
+          "project_ar": "اعملي ريبو على GitHub وارفعي عليه كل مشاريع المسار من أول صفحة الـHTML.",
+          "resources": [
+            {
+              "title_ar": "كورس Git و GitHub مجاني بالعربي — منصة المدرسة",
+              "url": "https://almdrasa.com/tracks/programming-foundations/courses/git-github/",
+              "lang": "ar",
+              "provider": "منصة المدرسة (Almdrasa)",
+              "kind": "course",
+              "free": true,
+              "note_ar": "45 درس و8 أقسام مع اختبارات وشهادة إتمام، مجاني بالكامل."
+            },
+            {
+              "title_ar": "Pro Git book — git-scm.com",
+              "url": "https://git-scm.com/book/en/v2",
+              "lang": "en",
+              "provider": "git-scm.com",
+              "kind": "book",
+              "free": true,
+              "note_ar": "الكتاب الرسمي المجاني، مرجع مش تقرأيه من الأول للآخر."
+            }
+          ]
+        },
+        {
+          "id": "typescript",
+          "order": 5,
+          "name": "TypeScript",
+          "subtitle_ar": "JavaScript بأنواع",
+          "weeks": "4",
+          "why_ar": "أغلب شغل الفرونت إند اليوم بـTypeScript، وReact نفسها بتشتغل بيه أحسن.",
+          "goal_ar": "تكتب JavaScript بأنواع وتلقط الأخطاء قبل ما تشغلي الكود.",
+          "learn_ar": [
+            "الأنواع الأساسية والفرق بينها وبين JavaScript",
+            "interface و type",
+            "الدوال والـ generics",
+            "الـ narrowing و union types",
+            "إعدادات tsconfig",
+            "TypeScript مع الـ DOM ومع React"
+          ],
+          "project_ar": "حوّلي مشروع الـJavaScript اللي عملتيه لـTypeScript من غير ما تغيري السلوك.",
+          "resources": [
+            {
+              "title_ar": "خطة دراسة TypeScript — أكاديمية الزيرو",
+              "url": "https://elzero.org/study/typescript-study-plan/",
+              "lang": "ar",
+              "provider": "أكاديمية الزيرو",
+              "kind": "course",
+              "free": true,
+              "note_ar": "38 درس متقسمين على 4 أسابيع، وكل درس بلينك الفيديو."
+            },
+            {
+              "title_ar": "The TypeScript Handbook",
+              "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+              "lang": "en",
+              "provider": "typescriptlang.org",
+              "kind": "docs",
+              "free": true,
+              "note_ar": "المرجع الرسمي، اقرأي منه الأجزاء اللي الكورس مش مغطيها."
+            }
+          ]
+        },
+        {
+          "id": "react",
+          "order": 6,
+          "name": "React",
+          "subtitle_ar": "بناء الواجهات",
+          "weeks": "8",
+          "why_ar": "أكتر مكتبة مطلوبة في وظايف الفرونت إند، وبعدها Next.js بتبقى سهلة.",
+          "goal_ar": "تبني واجهة من مكونات، تديري الحالة، وتجيبي بيانات من API.",
+          "learn_ar": [
+            "المكونات و JSX",
+            "الـ props وتدفق البيانات",
+            "الحالة useState والأحداث",
+            "القوايم والـ key والفورمز",
+            "useEffect ومتى تحتاجيه",
+            "رفع الحالة و Context",
+            "React Router",
+            "جلب البيانات مع حالات التحميل والخطأ"
+          ],
+          "project_ar": "تطبيق صغير بيجيب بيانات من API (زي قايمة أفلام) وفيه صفحتين بـReact Router.",
+          "resources": [
+            {
+              "title_ar": "بداية سريعة — مستندات React بالعربي",
+              "url": "https://ar.react.dev/learn",
+              "lang": "ar",
+              "provider": "React (ترجمة عربية للمستندات الرسمية)",
+              "kind": "docs",
+              "free": true,
+              "note_ar": "النسخة العربية من التوثيق الرسمي، فيها نفس الدروس بالترتيب. لو درس ناقص في الترجمة ارجعي للنسخة الإنجليزية."
+            },
+            {
+              "title_ar": "Learn React — react.dev",
+              "url": "https://react.dev/learn",
+              "lang": "en",
+              "provider": "React",
+              "kind": "docs",
+              "free": true,
+              "note_ar": "التوثيق الرسمي الإنجليزي، فيه محرر تجرب فيه الكود على طول."
+            }
+          ]
+        },
+        {
+          "id": "nextjs",
+          "order": 7,
+          "name": "Next.js",
+          "subtitle_ar": "موقع كامل ومنشور",
+          "weeks": "5",
+          "why_ar": "بتحوّل React من واجهة لموقع كامل: صفحات وروابط وسرعة وظهور في جوجل، وتنشريه بلينك واحد.",
+          "goal_ar": "تبني موقع كامل بـNext.js وتنشريه على Vercel بلينك يفتح لأي حد.",
+          "learn_ar": [
+            "App Router وبنية المجلدات",
+            "Server و Client Components",
+            "جلب البيانات والـ caching",
+            "الـ layouts والمسارات الديناميكية",
+            "الـ metadata والـ SEO",
+            "النشر على Vercel"
+          ],
+          "project_ar": "انشري بورتفوليو صغير أو مدونة على Vercel وحطّي اللينك في الـCV.",
+          "resources": [
+            {
+              "title_ar": "Learn Next.js — nextjs.org",
+              "url": "https://nextjs.org/learn",
+              "lang": "en",
+              "provider": "Vercel",
+              "kind": "course",
+              "free": true,
+              "note_ar": "كورس رسمي مجاني خطوة بخطوة، بتبني فيه تطبيق كامل وتنشريه."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
