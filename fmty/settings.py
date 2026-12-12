@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "faith",
     "feedback",
     "notify",
+    "notes",
 ]
 
 MIDDLEWARE = [

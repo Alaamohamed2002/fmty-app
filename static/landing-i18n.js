@@ -74,6 +74,8 @@
     'أدوات للمدرس والطالب، منّي ليك.': 'Tools for teachers and students, from me to you.',
     'رأيك يهمنا': 'Your feedback',
     'الخصوصية': 'Privacy',
+    'حسابي': 'My account',
+    'النوتس': 'Notes',
     '© ٢٠٢٦ FMTY. كل الحقوق محفوظة.': '© 2026 FMTY. All rights reserved.',
     'أقسام الصفحة': 'Page sections',
     'القائمة': 'Menu',

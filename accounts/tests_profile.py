@@ -1,6 +1,7 @@
 """حسابي: her details, and changing her own password."""
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 from django.urls import reverse
 
 User = get_user_model()
@@ -24,7 +25,9 @@ class ProfilePageTests(TestCase):
         self.assertIn("لمى", body)
         self.assertIn("profile@example.com", body)
         self.assertIn("مدرس", body)
-        self.assertIn(self.user.date_joined.strftime("%Y-%m-%d"), body)
+        self.assertIn(
+            timezone.localtime(self.user.date_joined).strftime("%Y-%m-%d"), body
+        )
 
     def test_a_student_reads_student(self):
         student = User.objects.create_user(email="student@example.com", password=PASSWORD, name="سارة")

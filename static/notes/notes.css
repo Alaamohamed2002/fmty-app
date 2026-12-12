@@ -1,0 +1,19 @@
+/* النوتس: a simple notebook, in the app's clothes. */
+
+.notes{display:grid;gap:10px;margin-top:14px}
+.note-card{border:1px solid var(--line);border-radius:14px;background:var(--fill);overflow:hidden}
+.note-card.open{border-color:var(--lt)}
+.note-head{display:grid;gap:3px;width:100%;text-align:start;border:0;background:none;
+  color:var(--txt);padding:12px 14px;min-height:52px}
+.note-head b{font-size:14.5px;font-weight:800}
+.note-head small{font-size:11px;color:var(--faint)}
+.note-body{margin:0;padding:0 14px 10px;font-size:13.5px;line-height:1.95;color:var(--txt);
+  white-space:pre-wrap;word-break:break-word}
+.editor{padding:0 14px 12px;display:grid;gap:8px}
+.editor .range{width:100%}
+textarea.range{min-height:150px;resize:vertical;line-height:1.9;font-size:14.5px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.note-card .row2{padding:0 14px 12px}
+.note-card .editor .row2{padding:0}
+.err-line{font-size:12.5px;color:var(--err);line-height:1.8;margin:10px 0 0}
+.empty-card p{font-size:13px;line-height:1.9;color:var(--muted);margin:6px 0 0}

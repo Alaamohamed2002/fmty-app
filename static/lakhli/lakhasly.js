@@ -6,6 +6,8 @@
 (function () {
   'use strict';
   var cfg = window.FMTY_LAKHASLY_CONFIG || {};
+  // where the app's own server is, and the token its own calls need
+  var SERVER = window.FMTY_LAKHASLY_SERVER || { base: '', csrf: '' };
   var $ = function (s) { return document.querySelector(s); };
   var view = $('#view');
   var root = document.documentElement;
@@ -177,7 +179,7 @@
     var r = S.result;
     setView(head('الملخص جاهز.', r.meta) + '<div class="card res"><h2>' + esc(r.title) + '</h2>' + (r.demo ? '<div class="meta">ملخص تجريبي بمحتوى مثال، مش من ملفك</div>' : '') + ptsHtml(r.points) +
       '<button class="btn save" type="button" data-act="save" aria-pressed="' + S.saved + '">' + ICON.mark + '<span>' + (S.saved ? 'اتحفظ في ملخصاتي' : 'احفظ الملخص') + '</span></button>' +
-      '<div class="act"><button class="btn ghost" type="button" data-act="copy">انسخ</button><button class="btn ghost" type="button" data-act="exam">اعمل امتحان منه</button></div>' +
+      '<div class="act"><button class="btn ghost" type="button" data-act="copy">انسخ</button><button class="btn ghost" type="button" data-act="notes">احفظه في النوتس</button><button class="btn ghost" type="button" data-act="exam">اعمل امتحان منه</button></div>' +
       '<button class="btn ghost" type="button" data-act="new">ملخص جديد</button></div>' +
       '<p class="hint">المحادثة دي اتحفظت في <a href="#/chats" style="color:var(--lt);font-weight:700">المحادثات</a>. الحفظ في «ملخصاتي» بيحصل لما تدوسي «احفظ الملخص».</p>');
   }
@@ -198,7 +200,7 @@
     P(store.get('saved', id)).then(function (x) {
       if (!x) { location.hash = '#/saved'; return; }
       setView('<div class="tag">ملخصاتي</div><h1>' + esc(x.title) + '</h1><p class="sub">' + esc(x.meta) + '</p><div class="card res">' + ptsHtml(x.points) +
-        '<div class="act"><button class="btn ghost" type="button" data-act="copy1">انسخ</button><button class="btn ghost" type="button" data-act="del" data-id="' + esc(x.id) + '">امسح الملخص</button></div></div><a class="alt" href="#/saved">رجوع لملخصاتي</a>', 'saved');
+        '<div class="act"><button class="btn ghost" type="button" data-act="copy1">انسخ</button><button class="btn ghost" type="button" data-act="notes1">احفظه في النوتس</button><button class="btn ghost" type="button" data-act="del" data-id="' + esc(x.id) + '">امسح الملخص</button></div></div><a class="alt" href="#/saved">رجوع لملخصاتي</a>', 'saved');
       view._cur = x;
     });
   }
@@ -284,6 +286,18 @@
       case 'save':
         if (S.saved) { location.hash = '#/saved'; return; }
         P(store.save('saved', { id: 's' + Date.now(), title: S.result.title, meta: S.result.meta, points: S.result.points })).then(function () { S.saved = true; vResult(); toast('اتحفظ في ملخصاتي'); });
+        return;
+      case 'notes': case 'notes1':
+        var noteSource = d.act === 'notes' ? S.result : view._cur; if (!noteSource) return;
+        var noteBody = (noteSource.points || []).map(function (p) { return p.k + ': ' + p.t; }).join('\n');
+        fetch((SERVER.base || '') + '/notes/api/create/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': SERVER.csrf, Accept: 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ title: noteSource.title || 'نوتة من لخصلي', body: noteBody, source: 'summary', lesson: noteSource.title || '' })
+        }).then(function (r) { return r.json().then(function (data) { if (!r.ok) throw new Error(data.message || 'حصلت مشكلة.'); return data; }); })
+          .then(function () { toast('اتحفظ في النوتس — تفتحيه من «النوتس»'); })
+          .catch(function (e) { toast(e.message || 'مقدرناش نحفظ النوتة'); });
         return;
       case 'copy': case 'copy1':
         var src = d.act === 'copy' ? S.result : view._cur; if (!src) return;
