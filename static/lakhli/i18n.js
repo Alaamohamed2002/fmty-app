@@ -142,7 +142,9 @@
 
     document.documentElement.lang = toEn ? 'en' : 'ar';
     document.documentElement.dir = toEn ? 'ltr' : 'rtl';
-    document.title = toEn ? 'FMTY — Lakhassly' : 'FMTY — لخصلي';
+    var titleAr = document.documentElement.getAttribute('data-title-ar') || 'FMTY — لخصلي';
+    var titleEn = document.documentElement.getAttribute('data-title-en') || 'FMTY — Lakhassly';
+    document.title = toEn ? titleEn : titleAr;
     var globe = document.getElementById('lang-toggle');
     if (globe) {
       globe.setAttribute('aria-label', toEn ? 'Switch to Arabic' : 'التبديل للإنجليزي');
