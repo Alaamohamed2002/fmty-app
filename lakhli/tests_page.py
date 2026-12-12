@@ -27,7 +27,7 @@ class LakhliPageTests(TestCase):
         self.assertContains(response, "lakhli/adapter.js")
         self.assertContains(response, "csrf")
         # and the page says what works and what does not
-        self.assertContains(response, "قراءة الـPDF والصور، والسؤال على الملخص")
+        self.assertContains(response, "الصور والصور الممسوحة، والسؤال على الملخص")
         self.assertNotContains(response, "مبتتحفظش بعد ما تقفل الصفحة")
 
     def test_the_screen_is_not_in_the_sitemap(self):

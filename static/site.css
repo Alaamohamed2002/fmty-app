@@ -17,3 +17,7 @@ html:not(.js) .pages,html:not(.js) .swap{display:grid}
 /* tap targets: the inline link controls get a 44px touch area (the card grows a little) */
 .link{display:inline-flex;align-items:center;min-height:44px}
 .swap .link{margin-inline-start:2px}
+
+/* لخصلي: the header's language button and the two-language note */
+.lakhli-head .globe{color:inherit}
+[data-lang][hidden]{display:none}
