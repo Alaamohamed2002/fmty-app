@@ -1,0 +1,19 @@
+/* Additions for the Django build. styles.css and auth.css stay exactly as designed. */
+
+/* landing nav: signed-in state */
+.nav-logout{display:contents}
+.quiet.hello{max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eee9f9}
+.menu-name{padding:11px 12px;font-size:13px;font-weight:650;color:#c9c4d6}
+.menu-panel form{margin:0}
+.menu-panel button{display:block;width:100%;text-align:start;padding:11px 12px;border-radius:10px;
+  font-size:14.5px;font-weight:650;color:#f4f1fb}
+.menu-panel button:hover{background:#ffffff12}
+
+/* auth pages: a server error box, and forms that work without JavaScript */
+.notice.err{border-style:solid;border-color:var(--err);color:var(--err)}
+.notice.err b{color:var(--err)}
+html:not(.js) .pages,html:not(.js) .swap{display:grid}
+
+/* tap targets: the inline link controls get a 44px touch area (the card grows a little) */
+.link{display:inline-flex;align-items:center;min-height:44px}
+.swap .link{margin-inline-start:2px}

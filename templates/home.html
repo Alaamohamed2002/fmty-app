@@ -1,0 +1,324 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMTY — أدوات للمدرس والطالب: حضّر وذاكر على طريقتك</title>
+<meta name="description" content="ثمانية أدوات في مكان واحد: ملخص الدرس، امتحان جاهز، مساعد الشرح، خطة المذاكرة، خطة اليوم، ترتيب المهام، رسائل دينية لطيفة، وحاجة تسلّي.">
+<link rel="canonical" href="{{ site_url }}/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FMTY">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:url" content="{{ site_url }}/">
+<meta property="og:title" content="FMTY — حضّر وذاكر على طريقتك">
+<meta property="og:description" content="ثمانية أدوات في مكان واحد: ملخص الدرس، امتحان جاهز، مساعد الشرح، خطة المذاكرة، خطة اليوم، ترتيب المهام، رسائل دينية لطيفة، وحاجة تسلّي. للمدرس والطالب.">
+<meta property="og:image" content="{{ site_url }}{% static 'assets/og-cover.jpg' %}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FMTY — حضّر وذاكر على طريقتك">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FMTY — حضّر وذاكر على طريقتك">
+<meta name="twitter:description" content="ثمانية أدوات في مكان واحد، للمدرس والطالب: من ملخص الدرس لحد خطة اليوم.">
+<meta name="twitter:image" content="{{ site_url }}{% static 'assets/og-cover.jpg' %}">
+<meta name="theme-color" content="#131417" id="theme-color">
+<link rel="icon" href="{% static 'favicon-32.png' %}" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="{% static 'apple-touch-icon.png' %}">
+<link rel="preload" href="{% static 'assets/noto-sans-arabic-arabic.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{% static 'assets/hero-1672.webp' %}" as="image" imagesrcset="{% static 'assets/hero-836.webp' %} 836w, {% static 'assets/hero-1672.webp' %} 1672w" imagesizes="(max-width:680px) 100vw, 77vw" fetchpriority="high">
+<link rel="stylesheet" href="{% static 'styles.css' %}">
+<link rel="stylesheet" href="{% static 'site.css' %}">
+<script>
+/* theme before first paint: stored choice wins, otherwise the system setting */
+(function(){try{var s=localStorage.getItem('fmty-theme');var m=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=(s==='light'||s==='dark')?s:m;}catch(e){}document.documentElement.classList.add('js');})();
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{ site_url }}/#org",
+      "name": "FMTY",
+      "url": "{{ site_url }}/",
+      "slogan": "حضّر وذاكر على طريقتك.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{ site_url }}{% static 'assets/mark-128.webp' %}",
+        "width": 128,
+        "height": 128
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{ site_url }}/#site",
+      "url": "{{ site_url }}/",
+      "name": "FMTY",
+      "inLanguage": "ar",
+      "publisher": { "@id": "{{ site_url }}/#org" }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "{{ site_url }}/#app",
+      "name": "FMTY",
+      "url": "{{ site_url }}/",
+      "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "أدوات للمدرس والطالب",
+      "operatingSystem": "Web",
+      "inLanguage": "ar",
+      "description": "ثمانية أدوات في مكان واحد للمدرس والطالب: من ملخص الدرس والامتحان الجاهز لحد خطة المذاكرة وخطة اليوم.",
+      "image": "{{ site_url }}{% static 'assets/og-cover.jpg' %}",
+      "publisher": { "@id": "{{ site_url }}/#org" },
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": ["student", "teacher"]
+      },
+      "featureList": [
+        "لخصلي — ملخص من نص الدرس",
+        "عمل امتحان — أسئلة جاهزة على الدرس",
+        "مساعد الشرح — شرح مبسّط لأي حاجة مش مفهومة",
+        "خطة المذاكرة — ترتيب المنهج خطوة بخطوة",
+        "خطة اليوم — تقسيم اليوم بالساعات",
+        "ترتيب المهام — ترتيب اللي وراك بالأهم",
+        "رسائل دينية لطيفة — آية وأذكار وسيرة",
+        "حاجة تسلّي — حاجة خفيفة تفرّحك"
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body id="top">
+
+<a class="skip" href="#features">روح على المحتوى</a>
+
+<header class="scene">
+  <img class="wall" src="{% static 'assets/hero-1672.webp' %}" srcset="{% static 'assets/hero-836.webp' %} 836w, {% static 'assets/hero-1672.webp' %} 1672w" sizes="(max-width:680px) 100vw, 77vw" width="1672" height="941" alt="تصميم FMTY الأصلي: شعار معدني لامع بحرف A ذهبي" fetchpriority="high" decoding="async">
+  <div class="shade" aria-hidden="true"></div>
+
+  <div class="shell glass-nav">
+    <a class="brand" href="#top" aria-label="FMTY — الرئيسية">
+      <span class="stamp"><img src="{% static 'assets/mark-128.webp' %}" width="54" height="54" alt="" decoding="async"></span>
+      <bdi><b>FMTY</b></bdi>
+    </a>
+
+    <nav class="nav-hits" aria-label="أقسام الصفحة">
+      <a href="#features">المميزات</a>
+      <a href="#how">إزاي بيشتغل</a>
+      <a href="#features">لخصلي</a>
+      <a href="#about">عننا</a>
+    </nav>
+
+    <div class="util">
+      <button class="xbtn menu" type="button" id="menu-btn" aria-expanded="false" aria-controls="menu-panel" aria-label="القائمة">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <button class="xbtn globe" type="button" aria-label="تغيير اللغة — قريبًا" title="اللغة العربية">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18m0-18a15 15 0 0 0 0 18"/></svg>
+      </button>
+      <button class="xbtn" type="button" id="theme-toggle" role="switch" aria-checked="false" aria-label="الوضع الفاتح">
+        <svg class="i-sun" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        <svg class="i-moon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 14.2A8.8 8.8 0 1 1 9.8 3.2a7.2 7.2 0 0 0 11 11Z"/></svg>
+      </button>
+{% if user.is_authenticated %}
+      <span class="quiet hello" title="{{ user.name }}">{{ user.name }}</span>
+      <form class="nav-logout" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button primary" type="submit">خروج
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+      </button></form>
+{% else %}
+      <a class="quiet" href="{% url 'login' %}">دخول</a>
+      <a class="button primary" href="{% url 'register' %}">تسجيل
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+      </a>
+{% endif %}
+    </div>
+  </div>
+
+  <div class="menu-panel" id="menu-panel" hidden>
+    <a href="#features">المميزات</a>
+    <a href="#how">إزاي بيشتغل</a>
+    <a href="#features">لخصلي</a>
+    <a href="#about">عننا</a>
+    <a href="#contact">تواصل</a>
+{% if user.is_authenticated %}
+    <span class="menu-name">أهلاً {{ user.name }}</span>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">خروج</button></form>
+{% else %}
+    <a href="{% url 'login' %}">دخول</a>
+{% endif %}
+  </div>
+
+  <div class="shell scene-inner">
+    <div class="frost">
+      <div class="tag">منّي ليك</div>
+      <h1>حضّر وذاكر<br>على طريقتك.</h1>
+      <p>للمدرس والطالب ولكل اللي بيذاكر حاجة. من ملخص الدرس لحد خطة اليوم.</p>
+      <div class="cta">
+        <a class="button primary" href="{% url 'register' %}">ابدأ مجانًا
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+        </a>
+        <a class="button plain" href="#how">شوف إزاي بيشتغل
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-5-5 5 5 5-5"/></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section class="shell region" id="features">
+    <div class="sectionhead" data-reveal>
+      <div class="tag">المميزات</div>
+      <h2>كل حاجة في مكان واحد.</h2>
+      <p>تمانية أدوات، كل واحدة بتعمل حاجة واحدة وتعملها كويس.</p>
+    </div>
+
+    <div class="groups">
+      <div class="glabel first" data-reveal><span>التحضير والشرح</span></div>
+
+      <!-- placeholder routes: swap each href for the tool's own page when it exists -->
+      <a class="tool" href="#features" data-route="/tool/summarize" style="--tint:#e9cc90;--tintL:#8a6a25" data-reveal>
+        <span class="theader">
+          <span class="chip"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5M9 12h6m-6 4h6"/></svg></span>
+          <h3>لخصلي</h3>
+        </span>
+        <p>ابعت نص الدرس، وارجعلك بملخص تقرا منه.</p>
+      </a>
+
+      <a class="tool" href="#features" data-route="/tool/exam" style="--tint:#a9bdd0;--tintL:#44637d" data-reveal>
+        <span class="theader">
+          <span class="chip"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h.1m2.9 0h3M9 13h.1m2.9 0h3M9 16h.1m2.9 0h3"/></svg></span>
+          <h3>عمل امتحان</h3>
+        </span>
+        <p>أسئلة جاهزة على الدرس اللي شرحته.</p>
+      </a>
+
+      <a class="tool" href="#features" data-route="/tool/chat" style="--tint:#c6b4d6;--tintL:#675080" data-reveal>
+        <span class="theader">
+          <span class="chip"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5a3.5 3.5 0 0 1-3.5 3.5H9l-4.5 3V6.5A3.5 3.5 0 0 1 8 3h8.5A3.5 3.5 0 0 1 20 6.5Z"/><path d="M9 9.5h.01M12.5 9.5h.01M16 9.5h.01"/></svg></span>
+          <h3>مساعد الشرح</h3>
+        </span>
+        <p>اسأل في اللي مش فهمته، وهو يفسّره ببساطة.</p>
+      </a>
+
+      <div class="glabel" data-reveal><span>المذاكرة والتنظيم</span></div>
+
+      <a class="tool" href="#features" data-route="/tool/roadmap" style="--tint:#d9b58f;--tintL:#8a5f33" data-reveal>
+        <span class="theader">
+          <span class="chip"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18c4.2 0 4.2-7 7-7s2.8 5 7 5"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="16" r="2"/></svg></span>
+          <h3>خطة المذاكرة</h3>
+        </span>
+        <p>قول له المنهج، ويقولك تبدأ بإيه وبعده إيه.</p>
+      </a>
+
+      <a class="tool" href="#features" data-route="/tool/plan" style="--tint:#cfae9f;--tintL:#8a5847" data-reveal>
+        <span class="theader">
+          <span class="chip"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18M8 14h3"/></svg></span>
+          <h3>خطة اليوم</h3>
+        </span>
+        <p>قسّم يومك بالساعات واعرف هتخلص امتى.</p>
+      </a>
+
+      <a class="tool" href="#features" data-route="/tool/tasks" style="--tint:#b3bfcc;--tintL:#4b5a69" data-reveal>
+        <span class="theader">
+          <span class="chip"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5l2.2 2.2L10 6M4 16.5l2.2 2.2L10 15M13 8h7M13 17h7"/></svg></span>
+          <h3>ترتيب المهام</h3>
+        </span>
+        <p>اكتب اللي وراك، وهو يرتبه بالأهم الأول.</p>
+      </a>
+
+      <div class="glabel" data-reveal><span>ليك انت</span></div>
+
+      <a class="tool half" href="#features" data-route="/tool/faith" style="--tint:#e2cfa4;--tintL:#7c6320" data-reveal>
+        <span class="theader">
+          <span class="chip"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 14.6A8.6 8.6 0 1 1 9.4 3.6a6.9 6.9 0 0 0 11 11Z"/><path d="M17.6 3.4l.75 1.65 1.65.75-1.65.75-.75 1.65-.75-1.65L15.2 5.8l1.65-.75Z"/></svg></span>
+          <h3>رسائل دينية لطيفة</h3>
+        </span>
+        <p>آية وأذكار وسيرة، تشجّعك من غير ما تزنّ.</p>
+      </a>
+
+      <a class="tool half" href="#features" data-route="/tool/fun" style="--tint:#d3a9bd;--tintL:#8a5266" data-reveal>
+        <span class="theader">
+          <span class="chip"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.4 14.4a4.6 4.6 0 0 0 7.2 0M9.2 9.6h.01M14.8 9.6h.01"/></svg></span>
+          <h3>حاجة تسلّي</h3>
+        </span>
+        <p>لما اليوم يبقى تقيل، حاجة خفيفة تفرّحك.</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="how" id="how">
+    <div class="shell region">
+      <div class="sectionhead" data-reveal>
+        <div class="tag">إزاي بيشتغل</div>
+        <h2>من أول خطوة.</h2>
+      </div>
+      <ol class="trail">
+        <li data-reveal>
+          <span class="dot">١</span>
+          <div><h3>اعمل حساب</h3><p>سجّل دخولك، واختار انت مدرس ولا طالب.</p></div>
+        </li>
+        <li data-reveal>
+          <span class="dot">٢</span>
+          <div><h3>اختار أداة</h3><p>اختار من الأدوات التمانية اللي على قد شغلك.</p></div>
+        </li>
+        <li data-reveal>
+          <span class="dot">٣</span>
+          <div><h3>ابدأ شغلك</h3><p>كمّل في الأداة اللي اخترتها، وارجع لها في أي وقت.</p></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="shell story" id="about">
+    <div class="tag" data-reveal>عن FMTY</div>
+    <h2 data-reveal>منّي <span>ليك</span>.</h2>
+    <p data-reveal>المدرس بيحضّر حصصه، والطالب بيذاكر، وكل واحد بيلف بين تطبيق لكل حاجة. عملنا FMTY عشان الثمانية أدوات تبقى في مكان واحد، من ملخص الدرس لحد خطة اليوم، ويبقى معاك وقت أكتر.</p>
+    <figure data-reveal>
+      <img src="{% static 'assets/a-gold-760.webp' %}" width="760" height="760" alt="تصميم حرف A الذهبي" loading="lazy" decoding="async">
+    </figure>
+  </section>
+
+  <section class="shell reach" id="contact">
+    <div class="contact" data-reveal>
+      <div class="contact-inner">
+        <div>
+          <div class="tag">تواصل</div>
+          <h2>ناقصك إيه في يومك؟</h2>
+          <p>احكي لنا عن أداة نفسك تلاقيها هنا.</p>
+        </div>
+        <a class="button linebtn" href="contact">ابعت لنا
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="shell">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="fb" href="#top" aria-label="FMTY — الرئيسية">
+          <i><img src="{% static 'assets/mark-128.webp' %}" width="34" height="34" alt="" loading="lazy" decoding="async"></i>
+          <bdi><b>FMTY</b></bdi>
+        </a>
+        <span>أدوات للمدرس والطالب، منّي ليك.</span>
+      </div>
+      <nav class="foot-links" aria-label="روابط الفوتر">
+        <a href="#about">عننا</a>
+        <a href="#contact">تواصل</a>
+        <a href="privacy">الخصوصية</a>
+      </nav>
+    </div>
+    <div class="foot-base">
+      <span>© ٢٠٢٦ FMTY. كل الحقوق محفوظة.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="{% static 'script.js' %}" defer></script>
+</body>
+</html>

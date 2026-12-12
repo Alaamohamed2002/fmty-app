@@ -1,0 +1,66 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMTY — {% if mode == 'login' %}دخول{% else %}تسجيل{% endif %}</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0c10" id="theme-color">
+<link rel="icon" href="{% static 'favicon-32.png' %}" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="{% static 'apple-touch-icon.png' %}">
+<link rel="preload" href="{% static 'assets/noto-sans-arabic-arabic.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'auth.css' %}">
+<link rel="stylesheet" href="{% static 'site.css' %}">
+<script>(function(){try{var s=localStorage.getItem('fmty-theme');var m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=(s==='light'||s==='dark')?s:m;}catch(e){}document.documentElement.classList.add('js');})();</script>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="{% url 'home' %}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg><span>الرئيسية</span></a>
+  <button class="ico" type="button" id="theme-toggle" aria-label="تبديل الوضع"><svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 14.6A8.6 8.6 0 1 1 9.4 3.6a6.9 6.9 0 0 0 11 11Z"/></svg></button>
+</header>
+<main class="stage">
+  <section class="card" id="card" data-mode="{{ mode }}" data-login-url="{% url 'login' %}" data-register-url="{% url 'register' %}">
+    <div class="logo"><span class="stamp"><img src="{% static 'assets/mark-128.webp' %}" alt="" width="47" height="47"></span><bdi><b>FMTY</b></bdi></div>
+    <div class="pages">
+      <div class="face log" id="face-login" aria-hidden="{% if mode == 'login' %}false{% else %}true{% endif %}"{% if mode != 'login' %} inert{% endif %}>
+        <div class="tag">أهلاً بيك</div>
+        <h1>ادخل على حسابك.</h1>
+        <p class="sub">كمّل من المكان اللي وقفت فيه.</p>
+        <form id="login-form" method="post" action="{% url 'login' %}" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+          {% if login_form.non_field_errors %}<p class="notice err" role="alert">{{ login_form.non_field_errors.0 }}</p>{% endif %}
+          <div class="field{% if login_form.email.errors %} err{% endif %}" data-field><label class="lbl" for="l-email">بريدك الإلكتروني</label><div class="inp ltr"><input id="l-email" name="email" type="email" value="{{ login_form.email.value|default:'' }}" placeholder="name@site.com" autocomplete="email" aria-describedby="l-email-m" dir="ltr"{% if login_form.email.errors %} aria-invalid="true"{% endif %}></div><span class="msg" id="l-email-m" role="alert"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg><span>{{ login_form.email.errors.0 }}</span></span></div>
+          <div class="field{% if login_form.password.errors %} err{% endif %}" data-field><label class="lbl" for="l-pw">الباسورد</label><div class="inp pw"><input id="l-pw" name="password" type="password" placeholder="اكتب باسوردك" autocomplete="current-password" aria-describedby="l-pw-m"{% if login_form.password.errors %} aria-invalid="true"{% endif %}><button class="eye" type="button" data-eye aria-label="إظهار الباسورد"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 12S5.6 5.8 12 5.8 21.8 12 21.8 12 18.4 18.2 12 18.2 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div><span class="msg" id="l-pw-m" role="alert"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg><span>{{ login_form.password.errors.0 }}</span></span></div>
+          <div><button class="link" type="button" data-soon>نسيت الباسورد؟</button></div>
+          <button class="btn" type="submit">دخول <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+        </form>
+        <p class="swap">معندكش حساب؟ <a class="link" href="{% url 'register' %}" data-flip="register">اعمل واحد</a></p>
+      </div>
+      <div class="face reg" id="face-register" aria-hidden="{% if mode == 'register' %}false{% else %}true{% endif %}"{% if mode != 'register' %} inert{% endif %}>
+        <div class="tag">أول خطوة</div>
+        <h1>اعمل حسابك.</h1>
+        <p class="sub" id="role-sub">{% if register_form.role.value == 'teacher' %}مدرس — عشان نجهّزلك أدوات الشرح والتحضير.{% else %}طالب — عشان نجهّزلك أدوات المذاكرة والمراجعة.{% endif %}</p>
+        <form id="reg-form" method="post" action="{% url 'register' %}" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+          {% if register_form.non_field_errors %}<p class="notice err" role="alert">{{ register_form.non_field_errors.0 }}</p>{% endif %}
+          <div class="field"><span class="lbl" id="role-l">انت مين؟</span>
+            <div class="seg" role="radiogroup" aria-labelledby="role-l">
+              <span><input type="radio" name="role" id="r-student" value="student"{% if register_form.role.value != 'teacher' %} checked{% endif %}><label for="r-student">طالب</label></span>
+              <span><input type="radio" name="role" id="r-teacher" value="teacher"{% if register_form.role.value == 'teacher' %} checked{% endif %}><label for="r-teacher">مدرس</label></span>
+            </div></div>
+          <div class="field{% if register_form.name.errors %} err{% endif %}" data-field><label class="lbl" for="r-name">الاسم</label><div class="inp"><input id="r-name" name="name" type="text" value="{{ register_form.name.value|default:'' }}" placeholder="اسمك زي ما تحب" autocomplete="name" aria-describedby="r-name-m"{% if register_form.name.errors %} aria-invalid="true"{% endif %}></div><span class="msg" id="r-name-m" role="alert"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg><span>{{ register_form.name.errors.0 }}</span></span></div>
+          <div class="field{% if register_form.email.errors %} err{% endif %}" data-field><label class="lbl" for="r-email">البريد الإلكتروني</label><div class="inp ltr"><input id="r-email" name="email" type="email" value="{{ register_form.email.value|default:'' }}" placeholder="name@site.com" autocomplete="email" aria-describedby="r-email-m" dir="ltr"{% if register_form.email.errors %} aria-invalid="true"{% endif %}></div><span class="msg" id="r-email-m" role="alert"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg><span>{{ register_form.email.errors.0 }}</span></span></div>
+          <div class="field{% if register_form.password.errors %} err{% endif %}" data-field><label class="lbl" for="r-pw">الباسورد</label><div class="inp pw"><input id="r-pw" name="password" type="password" placeholder="٨ حروف على الأقل" autocomplete="new-password" aria-describedby="r-pw-m"{% if register_form.password.errors %} aria-invalid="true"{% endif %}><button class="eye" type="button" data-eye aria-label="إظهار الباسورد"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 12S5.6 5.8 12 5.8 21.8 12 21.8 12 18.4 18.2 12 18.2 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div><div class="strength" data-strength><span class="track"><span class="fill"></span></span><span class="slabel">قوة الباسورد: <b>—</b></span></div><span class="msg" id="r-pw-m" role="alert"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg><span>{{ register_form.password.errors.0 }}</span></span></div>
+          <p class="terms">بإنشاء الحساب، انت موافق على الشروط والخصوصية.</p>
+          <button class="btn" type="submit">تسجيل <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+        </form>
+        <p class="swap">عندك حساب؟ <a class="link" href="{% url 'login' %}" data-flip="login">ادخل</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="{% static 'auth.js' %}" defer></script>
+</body>
+</html>
