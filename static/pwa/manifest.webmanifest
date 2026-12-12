@@ -1,0 +1,27 @@
+{
+  "id": "/?source=pwa",
+  "name": "FMTY — أدوات للمدرس والطالب",
+  "short_name": "FMTY",
+  "description": "ملخص الدرس، امتحان جاهز، مساعد الشرح، خطة اليوم، النوتس، ورسائل دينية — في مكان واحد.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#0b0c10",
+  "theme_color": "#131417",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/static/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/pwa/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/static/pwa/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "لخصلي", "short_name": "لخصلي", "url": "/lakhli/", "icons": [{ "src": "/static/pwa/icon-192.png", "sizes": "192x192" }] },
+    { "name": "النوتس", "short_name": "النوتس", "url": "/notes/", "icons": [{ "src": "/static/pwa/icon-192.png", "sizes": "192x192" }] },
+    { "name": "خطة اليوم", "short_name": "خطة اليوم", "url": "/day/", "icons": [{ "src": "/static/pwa/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

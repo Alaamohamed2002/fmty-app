@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="{% static 'dayplan/day.css' %}">
 <link rel="stylesheet" href="{% static 'site.css' %}">
 <script>(function(){try{var l=localStorage.getItem('fmty-lang');if(l!=='ar'&&l!=='en'){l='ar';}document.documentElement.lang=l;document.documentElement.dir=(l==='en')?'ltr':'rtl';var s=localStorage.getItem('fmty-theme');var m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=(s==='light'||s==='dark')?s:m;}catch(e){}document.documentElement.classList.add('js');})();</script>
+{% include "partials/pwa_head.html" %}
 </head>
 <body>
 <div class="app">

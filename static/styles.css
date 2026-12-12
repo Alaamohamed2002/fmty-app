@@ -373,3 +373,25 @@ html.js [data-reveal].is-in{opacity:1;transform:none}
   .foot-links{gap:16px;font-size:12.5px;padding-top:0}
   .foot-base{margin-top:14px;padding-top:12px;font-size:11.5px;flex-wrap:wrap;gap:6px}
 }
+
+/* --- install the app (PWA) ------------------------------------------------ */
+.pwa-install {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--line, rgba(255, 255, 255, .16));
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pwa-install:hover { border-color: var(--gold, #d9b26a); color: var(--gold, #d9b26a); }
+.pwa-install svg { flex: none; }
+@media (max-width: 420px) {
+  .pwa-install span { display: none; }
+  .pwa-install { padding: 7px 9px; }
+}
