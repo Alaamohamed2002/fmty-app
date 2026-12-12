@@ -154,3 +154,49 @@ class BoardApiTests(TestCase):
         self.client.logout()
         self.assertIn(self.client.get(reverse("board_tasks")).status_code, (302, 403))
         self.assertIn(self.post("board_create", {"title": "x"}).status_code, (302, 403))
+
+
+class SharedTaskFieldsTests(TestCase):
+    """The length and the pinned time live on the task, because the day plan reads them."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="fields@example.com", password=PASSWORD, name="حقول"
+        )
+        self.client.force_login(self.user)
+
+    def post(self, name, payload, **kwargs):
+        return self.client.post(
+            reverse(name, kwargs=kwargs), data=json.dumps(payload), content_type="application/json"
+        )
+
+    def test_a_new_task_is_thirty_minutes_by_default(self):
+        task = self.post("board_create", {"title": "حاجة"}).json()["task"]
+        self.assertEqual(task["minutes"], 30)
+        self.assertEqual(task["fixed"], "")
+
+    def test_a_length_is_kept(self):
+        task = self.post("board_create", {"title": "حاجة", "minutes": 45}).json()["task"]
+        self.assertEqual(task["minutes"], 45)
+
+    def test_a_length_outside_the_day_is_refused(self):
+        for minutes in (0, 4, 481, 1000):
+            response = self.post("board_create", {"title": "حاجة", "minutes": minutes})
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.json()["error"], "bad_minutes")
+
+    def test_a_pinned_time_is_kept(self):
+        task = self.post("board_create", {"title": "حصة", "fixed": "14:30"}).json()["task"]
+        self.assertEqual(task["fixed"], "14:30")
+
+    def test_a_time_that_is_not_a_time_is_refused(self):
+        response = self.post("board_create", {"title": "حصة", "fixed": "2:30 pm"})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"], "bad_time")
+
+    def test_the_day_plan_reads_the_same_row(self):
+        from board.models import BoardTask
+
+        task = self.post("board_create", {"title": "مشتركة", "minutes": 40}).json()["task"]
+        row = BoardTask.objects.get(id=task["id"])
+        self.assertEqual(row.minutes, 40)

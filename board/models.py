@@ -1,8 +1,10 @@
-"""ترتيب المهام: the tasks on her board.
+"""Her tasks: one list, shared by the board and the day plan.
 
-Each task is hers: a title, a priority she picks, and a deadline if she sets one. The
-column it shows in is worked out, never stored: a task whose deadline has passed and
-that is still open belongs in Overdue, not in its priority column.
+Each task is hers: a title, a priority she picks, a deadline if she sets one, how long
+it takes, and a time she pinned it to if it has to happen then. The board's column is
+worked out, never stored: a task whose deadline has passed and that is still open
+belongs in Overdue, not in its priority column. The day plan reads the same rows, so a
+task she writes in one place is the same task in the other.
 """
 from django.conf import settings
 from django.db import models
@@ -29,6 +31,8 @@ class BoardTask(models.Model):
     notes = models.CharField(max_length=400, blank=True, default="")
     priority = models.CharField(max_length=6, choices=PRIORITY_CHOICES, default=MEDIUM)
     due = models.DateField(null=True, blank=True)
+    minutes = models.PositiveSmallIntegerField(default=30)
+    fixed = models.CharField(max_length=5, blank=True, default="")
     done = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -54,6 +58,8 @@ class BoardTask(models.Model):
             "notes": self.notes,
             "priority": self.priority,
             "due": self.due.isoformat() if self.due else "",
+            "minutes": self.minutes,
+            "fixed": self.fixed,
             "done": self.done,
             "overdue": self.is_overdue,
             "column": self.column,

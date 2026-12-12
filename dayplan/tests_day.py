@@ -5,6 +5,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from board.models import BoardTask
+
 from . import planner
 
 User = get_user_model()
@@ -117,10 +119,9 @@ class EndpointTests(TestCase):
         )
 
     def test_a_plan_comes_back_with_blocks_inside_the_windows(self):
-        response = self.post(
-            windows=[{"start": "07:00", "end": "09:00"}],
-            tasks=[{"title": "تحضير", "minutes": 60}, {"title": "تصحيح", "minutes": 45}],
-        )
+        BoardTask.objects.create(owner=self.user, title="تحضير", minutes=60)
+        BoardTask.objects.create(owner=self.user, title="تصحيح", minutes=45)
+        response = self.post(windows=[{"start": "07:00", "end": "09:00"}])
         self.assertEqual(response.status_code, 200)
         plan = response.json()["plan"]
         self.assertEqual(len([b for b in plan["blocks"] if b["kind"] == "task"]), 2)
@@ -129,13 +130,14 @@ class EndpointTests(TestCase):
             self.assertLessEqual(block["end"], "09:00")
 
     def test_a_plan_without_windows_is_refused(self):
-        response = self.post(windows=[], tasks=[{"title": "تحضير", "minutes": 60}])
+        BoardTask.objects.create(owner=self.user, title="تحضير", minutes=60)
+        response = self.post(windows=[])
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["error"], "bad_window")
 
     def test_signing_out_is_refused(self):
         self.client.logout()
-        response = self.post(windows=[{"start": "07:00", "end": "09:00"}], tasks=[{"title": "x", "minutes": 30}])
+        response = self.post(windows=[{"start": "07:00", "end": "09:00"}])
         self.assertEqual(response.status_code, 302)
 
     def test_the_page_opens_for_a_signed_in_teacher(self):
@@ -149,8 +151,9 @@ class EndpointTests(TestCase):
         self.assertNotIn('<h3>خطة اليوم</h3><span class="soon">', html)
 
 
+
 class DayPlanAccountTests(TestCase):
-    """Her day lives on her account now, not in the browser."""
+    """Her day lives on her account, and its tasks are the board's tasks."""
 
     def setUp(self):
         self.user = User.objects.create_user(
@@ -163,47 +166,82 @@ class DayPlanAccountTests(TestCase):
             reverse(name), data=json.dumps(payload), content_type="application/json"
         )
 
+    def task(self, title, minutes=30, fixed="", done=False, owner=None):
+        return BoardTask.objects.create(
+            owner=owner or self.user, title=title, minutes=minutes, fixed=fixed, done=done
+        )
+
     def test_state_needs_a_signed_in_account(self):
         self.client.logout()
         response = self.client.get(reverse("day_state"))
         self.assertIn(response.status_code, (302, 403))
 
-    def test_empty_day_at_first(self):
+    def test_state_lists_her_open_tasks_and_leaves_out_done_ones(self):
+        self.task("تحضير درس", minutes=60)
+        self.task("خلصت خلاص", minutes=20, done=True)
         body = self.client.get(reverse("day_state")).json()["day"]
-        self.assertEqual(body["windows"], [])
-        self.assertEqual(body["tasks"], [])
+        self.assertEqual([task["title"] for task in body["tasks"]], ["تحضير درس"])
+        self.assertEqual(body["tasks"][0]["minutes"], 60)
 
-    def test_saving_then_reading_it_back(self):
-        payload = {
-            "windows": [{"start": "07:00", "end": "08:15"}, {"start": "21:00", "end": "23:00"}],
-            "tasks": [{"title": "تحضير درس", "minutes": 60, "fixed": ""}],
-        }
-        saved = self.post("day_save", payload)
-        self.assertEqual(saved.status_code, 200)
+    def test_saving_the_windows_then_reading_them_back(self):
+        payload = {"windows": [{"start": "07:00", "end": "08:15"}, {"start": "21:00", "end": "23:00"}]}
+        self.assertEqual(self.post("day_save", payload).status_code, 200)
         body = self.client.get(reverse("day_state")).json()["day"]
         self.assertEqual([w["start"] for w in body["windows"]], ["07:00", "21:00"])
-        self.assertEqual(body["tasks"][0]["title"], "تحضير درس")
 
-    def test_a_fixed_task_keeps_its_time(self):
-        payload = {
-            "windows": [{"start": "14:00", "end": "16:00"}],
-            "tasks": [{"title": "حصة", "minutes": 60, "fixed": "14:30"}],
-        }
-        self.post("day_save", payload)
-        body = self.client.get(reverse("day_state")).json()["day"]
-        self.assertEqual(body["tasks"][0]["fixed"], "14:30")
-
-    def test_a_day_that_cannot_be_laid_out_is_not_stored(self):
-        response = self.post("day_save", {"windows": [], "tasks": [{"title": "حاجة", "minutes": 30}]})
+    def test_a_window_that_makes_no_sense_is_not_stored(self):
+        response = self.post("day_save", {"windows": []})
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["error"], "bad_window")
-        self.assertEqual(self.client.get(reverse("day_state")).json()["day"]["windows"], [])
 
-    def test_another_account_has_its_own_day(self):
-        self.post(
-            "day_save",
-            {"windows": [{"start": "07:00", "end": "09:00"}], "tasks": [{"title": "بتاعتي", "minutes": 30}]},
+    def test_the_plan_uses_her_saved_tasks(self):
+        self.task("تحضير درس", minutes=60)
+        self.task("تصحيح واجب", minutes=45)
+        response = self.post("day_plan", {"windows": [{"start": "07:00", "end": "09:00"}]})
+        self.assertEqual(response.status_code, 200)
+        blocks = response.json()["plan"]["blocks"]
+        self.assertEqual([block["title"] for block in blocks if block["kind"] == "task"], ["تحضير درس", "تصحيح واجب"])
+        self.assertTrue(all(block.get("task_id") for block in blocks if block["kind"] == "task"))
+
+    def test_a_pinned_task_keeps_its_time_in_the_plan(self):
+        self.task("حصة أونلاين", minutes=60, fixed="14:30")
+        response = self.post(
+            "day_plan", {"windows": [{"start": "14:00", "end": "16:00"}, {"start": "21:00", "end": "22:00"}]}
         )
+        blocks = [b for b in response.json()["plan"]["blocks"] if b["kind"] == "task"]
+        self.assertEqual(blocks[0]["start"], "14:30")
+
+    def test_the_plan_says_so_when_there_are_no_tasks(self):
+        response = self.post("day_plan", {"windows": [{"start": "07:00", "end": "09:00"}]})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"], "tasks_required")
+
+    def test_a_task_marked_done_on_the_board_leaves_the_plan(self):
+        task = self.task("تصحيح واجب", minutes=45)
+        windows = {"windows": [{"start": "07:00", "end": "09:00"}]}
+        self.assertEqual(len(self.post("day_plan", windows).json()["plan"]["blocks"]), 1)
+        self.client.post(
+            reverse("board_update", kwargs={"task_id": task.id}),
+            data=json.dumps({"done": True}),
+            content_type="application/json",
+        )
+        response = self.post("day_plan", windows)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"], "tasks_required")
+
+    def test_a_task_written_on_the_board_shows_up_here(self):
+        self.client.post(
+            reverse("board_create"),
+            data=json.dumps({"title": "من البورد", "priority": "high", "minutes": 25}),
+            content_type="application/json",
+        )
+        body = self.client.get(reverse("day_state")).json()["day"]
+        self.assertEqual([task["title"] for task in body["tasks"]], ["من البورد"])
+        self.assertEqual(body["tasks"][0]["minutes"], 25)
+
+    def test_another_account_has_its_own_day_and_its_own_tasks(self):
+        self.task("بتاعتي", minutes=30)
+        self.post("day_save", {"windows": [{"start": "07:00", "end": "09:00"}]})
         other = User.objects.create_user(email="other-day@example.com", password=PASSWORD, name="تاني")
         self.client.force_login(other)
         body = self.client.get(reverse("day_state")).json()["day"]

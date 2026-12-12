@@ -4,6 +4,7 @@ The board is hers, so every call is signed in and every row is filtered by the o
 one account can never read or change another account's tasks.
 """
 import json
+import re
 from datetime import date
 
 from django.contrib.auth.decorators import login_required
@@ -59,6 +60,23 @@ def _clean(data, partial=False):
                 values["due"] = date.fromisoformat(raw)
             except ValueError:
                 return None, ("bad_due", "التاريخ يبقى بالشكل ده: 2026-12-31.")
+    if "minutes" in data or not partial:
+        raw = data.get("minutes", 30)
+        try:
+            minutes = int(raw)
+        except (TypeError, ValueError):
+            return None, ("bad_minutes", "المدة بالدقايق، من 5 لـ 480.")
+        if minutes < 5 or minutes > 480:
+            return None, ("bad_minutes", "المدة بالدقايق، من 5 لـ 480.")
+        values["minutes"] = minutes
+    if "fixed" in data:
+        raw = str(data.get("fixed") or "").strip()
+        if not raw:
+            values["fixed"] = ""
+        elif re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", raw):
+            values["fixed"] = raw
+        else:
+            return None, ("bad_time", "الوقت بالشكل ده: 07:30.")
     if "done" in data:
         values["done"] = bool(data.get("done"))
     return values, None

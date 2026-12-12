@@ -16,6 +16,8 @@
     notes_long: 'That note is too long (400 letters at most).',
     bad_priority: 'Pick one of the three priorities.',
     bad_due: 'The date looks like this: 2026-12-31.',
+    bad_minutes: 'A task length is between 5 minutes and 8 hours.',
+    bad_time: 'Times look like 07:30.',
     invalid_json: 'We could not read that request.',
     login_required: 'Please sign in first.',
     offline: 'We could not reach the server. Try again.'
@@ -67,7 +69,7 @@
     return '<div class="card-task' + (task.done ? ' done' : '') + '">' +
       '<b class="t-title" dir="auto">' + esc(task.title) + '</b>' +
       (task.notes ? '<small class="t-notes" dir="auto">' + esc(task.notes) + '</small>' : '') +
-      '<div class="t-meta">' + dueText(task) +
+      '<div class="t-meta"><span class="t-due">' + num(task.minutes) + T(' دقيقة', ' min') + '</span>' + dueText(task) +
       '<span class="t-act">' +
       '<button type="button" class="' + (task.done ? 'ok' : '') + '" data-act="toggle" data-id="' + task.id + '">' +
       (task.done ? T('رجّعيها', 'Reopen') : T('خلصت', 'Done')) + '</button>' +
@@ -77,9 +79,9 @@
   }
 
   function sheetHtml() {
-    var task = S.editing === 'new' ? { title: '', notes: '', priority: 'medium', due: '' } : (S.tasks.filter(function (item) {
+    var task = S.editing === 'new' ? { title: '', notes: '', priority: 'medium', due: '', minutes: 30 } : (S.tasks.filter(function (item) {
       return String(item.id) === String(S.editing);
-    })[0] || { title: '', notes: '', priority: 'medium', due: '' });
+    })[0] || { title: '', notes: '', priority: 'medium', due: '', minutes: 30 });
     var options = ['high', 'medium', 'low'].map(function (value) {
       return '<label><input type="radio" name="priority" value="' + value + '"' +
         (task.priority === value ? ' checked' : '') + '>' + label(value) + '</label>';
@@ -92,6 +94,8 @@
       '<label class="field"><span>' + T('ملاحظة (اختياري)', 'Note (optional)') + '</span>' +
       '<textarea class="range" id="f-notes" maxlength="400" dir="auto">' + esc(task.notes) + '</textarea></label>' +
       '<span class="field">' + T('الأولوية', 'Priority') + '<span class="pick">' + options + '</span></span>' +
+      '<label class="field"><span>' + T('المدة بالدقايق', 'How long it takes (minutes)') + '</span>' +
+      '<input class="range" type="number" inputmode="numeric" min="5" max="480" step="5" id="f-minutes" value="' + esc(task.minutes || 30) + '"></label>' +
       '<label class="field"><span>' + T('آخر ميعاد (اختياري)', 'Deadline (optional)') + '</span>' +
       '<input class="range" type="date" id="f-due" value="' + esc(task.due) + '"></label>' +
       '<button class="btn" type="button" data-act="save">' + T('اتحفظ', 'Save') + '</button>' +
@@ -167,7 +171,8 @@
     var notes = ($('#f-notes') || {}).value || '';
     var due = ($('#f-due') || {}).value || '';
     var picked = document.querySelector('input[name="priority"]:checked');
-    var body = { title: title.trim(), notes: notes.trim(), due: due, priority: picked ? picked.value : 'medium' };
+    var minutes = Number(($('#f-minutes') || {}).value) || 30;
+    var body = { title: title.trim(), notes: notes.trim(), due: due, minutes: minutes, priority: picked ? picked.value : 'medium' };
     var isNew = S.editing === 'new';
     var url = isNew ? cfg.create : cfg.update.replace(/0\/update\/$/, S.editing + '/update/');
     S.busy = true;

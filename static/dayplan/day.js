@@ -1,33 +1,36 @@
 /* FMTY خطة اليوم: her tasks, placed inside the free windows she sets.
 
-   The server lays the day out; this file only collects the windows and tasks, shows
-   the result, and lets her edit any of it and lay it out again. Her windows and tasks
-   are saved on her account, so they follow her to another device; a copy also sits in
-   this browser as a fallback if the network drops.
+   Her tasks are the same list the board shows, so a task written here is the same task
+   there, and marking one done on the board takes it out of the day. The server lays the
+   day out; this file collects her free windows, keeps her task rows in step with the
+   shared list, shows the plan, and lets her edit any block and lay it out again.
 */
 (function () {
   'use strict';
   var cfg = window.FMTY_DAY || {};
   var CSRF = cfg.csrf || '';
-  var STORE = 'fmty-day-plan-v1';
+  var STORE = 'fmty-day-windows-v1';
 
   var ERR_EN = {
     bad_window: 'Add at least one free window of 15 minutes or more.',
-    tasks_required: 'Write at least one task.',
+    tasks_required: 'Write at least one task first.',
     too_many_tasks: 'That is more tasks than one day holds (20 at most).',
     bad_task: 'Every task needs a name and a length between 5 minutes and 8 hours.',
+    bad_minutes: 'A task length is between 5 minutes and 8 hours.',
     bad_time: 'Times look like 07:30.',
+    title_required: 'Give the task a name.',
     invalid_json: 'We could not read that request.',
     login_required: 'Please sign in first.'
   };
 
   var S = {
     windows: [{ start: '07:00', end: '09:00' }, { start: '21:00', end: '23:00' }],
-    tasks: [{ title: 'تحضير درس بكرة', minutes: 60, fixed: '' }],
+    tasks: [],
     plan: null,
     busy: false,
     error: '',
-    editing: null
+    editing: null,
+    ready: false
   };
 
   function en() { return window.FMTY_I18N && window.FMTY_I18N.get() === 'en'; }
@@ -46,38 +49,35 @@
     return String(value).replace(/\d/g, function (digit) { return digits[Number(digit)]; });
   }
 
-  var saveTimer = null;
-
-  function save() {
-    try {
-      localStorage.setItem(STORE, JSON.stringify({ windows: S.windows, tasks: S.tasks }));
-    } catch (e) {}
-    if (!cfg.save) return;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(pushToAccount, 600);
+  function toMinutes(value) {
+    var parts = String(value || '0:0').split(':');
+    return (Number(parts[0]) || 0) * 60 + (Number(parts[1]) || 0);
   }
 
-  function pushToAccount() {
-    if (!cfg.save) return;
-    fetch(cfg.save, {
+  function errorText(data) {
+    if (en() && ERR_EN[data.error]) return ERR_EN[data.error];
+    return data.message || T('حصلت مشكلة، جرّبي تاني.', 'Something went wrong. Try again.');
+  }
+
+  function post(url, body) {
+    return fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF, Accept: 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ windows: S.windows, tasks: S.tasks })
-    }).catch(function () {});
+      body: JSON.stringify(body || {})
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok) throw new Error(errorText(data));
+        return data;
+      });
+    });
   }
 
-  function load() {
-    try {
-      var raw = localStorage.getItem(STORE);
-      if (!raw) return;
-      var data = JSON.parse(raw);
-      if (data && Array.isArray(data.windows) && data.windows.length) S.windows = data.windows;
-      if (data && Array.isArray(data.tasks) && data.tasks.length) S.tasks = data.tasks;
-    } catch (e) {}
+  function url(template, id) {
+    return String(template || '').replace('/0/', '/' + id + '/');
   }
 
-  /* ---------- the two lists she fills in ---------- */
+  /* ---------- her free windows ---------- */
 
   function windowsHtml() {
     return S.windows.map(function (window, index) {
@@ -86,26 +86,30 @@
         '<input class="range" type="time" data-window="' + index + '" data-part="start" value="' + esc(window.start) + '"></label>' +
         '<label class="field"><span>' + T('لحد', 'To') + '</span>' +
         '<input class="range" type="time" data-window="' + index + '" data-part="end" value="' + esc(window.end) + '"></label>' +
-        '<button class="row-x" type="button" data-act="remove-window" data-index="' + index + '"' +
-        (S.windows.length <= 1 ? ' disabled' : '') + ' aria-label="' + T('امسحي وقت الفراغ', 'Remove this window') + '">×</button>' +
+        '<button class="row-x" type="button" data-act="remove-window" data-index="' + index + '" aria-label="' + T('امسحي وقت الفراغ', 'Remove this window') + '">×</button>' +
         '</div>';
     }).join('');
   }
 
+  /* ---------- her tasks, the same rows the board shows ---------- */
+
   function tasksHtml() {
+    if (!S.tasks.length) {
+      return '<p class="hint note">' + T('لسه مفيش مهام. زوّدي مهمة، أو اكتبيها في «ترتيب المهام» وهتلاقيها هنا.',
+        'No tasks yet. Add one here, or write it on the board and it shows up here.') + '</p>';
+    }
     return S.tasks.map(function (task, index) {
+      var pinned = Boolean(task.fixed);
       return '<div class="task-row">' +
         '<label class="field"><span>' + T('المهمة', 'Task') + '</span>' +
-        '<input class="range" type="text" maxlength="80" data-task="' + index + '" data-part="title" value="' + esc(task.title) + '"></label>' +
+        '<input class="range" type="text" maxlength="120" dir="auto" data-task="' + index + '" data-part="title" value="' + esc(task.title) + '"></label>' +
         '<label class="field"><span>' + T('دقايق', 'Minutes') + '</span>' +
         '<input class="range" type="number" inputmode="numeric" min="5" max="480" step="5" data-task="' + index + '" data-part="minutes" value="' + esc(task.minutes) + '"></label>' +
-        '<button class="row-x" type="button" data-act="remove-task" data-index="' + index + '"' +
-        (S.tasks.length <= 1 ? ' disabled' : '') + ' aria-label="' + T('امسحي المهمة', 'Remove this task') + '">×</button>' +
-        '<span class="fixed"><label><input type="checkbox" data-task="' + index + '" data-part="pinned"' +
-        (task.fixed ? ' checked' : '') + '> ' + T('وقتها ثابت', 'Fixed time') + '</label>' +
-        (task.fixed
-          ? '<input class="range" type="time" data-task="' + index + '" data-part="fixed" value="' + esc(task.fixed) + '">'
-          : '') + '</span>' +
+        '<button class="row-x" type="button" data-act="remove-task" data-index="' + index + '" aria-label="' + T('امسحي المهمة', 'Delete this task') + '">×</button>' +
+        '<span class="fixed"><label><input type="checkbox" data-task="' + index + '" data-part="pinned"' + (pinned ? ' checked' : '') + '>' +
+        T('وقتها ثابت', 'Fixed time') + '</label>' +
+        (pinned ? '<input class="range" type="time" data-task="' + index + '" data-part="fixed" value="' + esc(task.fixed) + '">' : '') +
+        '</span>' +
         '</div>';
     }).join('');
   }
@@ -123,9 +127,98 @@
     if (taskNode) taskNode.textContent = num(taskMinutes) + T(' دقيقة مهام', ' minutes of tasks');
   }
 
-  function toMinutes(value) {
-    var parts = String(value || '0:0').split(':');
-    return (Number(parts[0]) || 0) * 60 + (Number(parts[1]) || 0);
+  function renderInputs() {
+    var windows = $('#windows');
+    var tasks = $('#tasks');
+    if (windows) windows.innerHTML = windowsHtml();
+    if (tasks) tasks.innerHTML = tasksHtml();
+    totals();
+  }
+
+  /* ---------- keeping her saved day and her tasks ---------- */
+
+  var windowTimer = null;
+
+  function saveWindows() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({ windows: S.windows }));
+    } catch (e) {}
+    if (!cfg.save) return;
+    clearTimeout(windowTimer);
+    windowTimer = setTimeout(function () {
+      post(cfg.save, { windows: S.windows }).catch(function () {});
+    }, 600);
+  }
+
+  function loadWindows() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (data && Array.isArray(data.windows) && data.windows.length) S.windows = data.windows;
+    } catch (e) {}
+  }
+
+  function loadTasks() {
+    if (!cfg.taskList) return Promise.resolve();
+    return fetch(cfg.taskList, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      .then(function (response) { return response.json(); })
+      .then(function (data) {
+        S.tasks = (data.tasks || []).filter(function (task) { return !task.done; }).map(function (task) {
+          return { id: task.id, title: task.title, minutes: task.minutes, fixed: task.fixed };
+        });
+        S.ready = true;
+        renderInputs();
+      })
+      .catch(function () { S.ready = true; renderInputs(); });
+  }
+
+  /* A row with no id is a draft: it becomes a real task the moment it has a name. */
+  function saveTask(index) {
+    var task = S.tasks[index];
+    if (!task) return Promise.resolve();
+    // One save per row at a time: without this guard, a keystroke and a "lay out the
+    // day" click arriving together would create the same task twice.
+    if (task.pending) return task.pending;
+    var title = String(task.title || '').trim();
+    if (!title) return Promise.resolve();
+    var body = { title: title, minutes: Number(task.minutes) || 30, fixed: task.fixed || '' };
+    var call = (task.id ? post(url(cfg.taskUpdate, task.id), body) : post(cfg.taskCreate, body))
+      .then(function (data) {
+        var saved = data.task;
+        task.id = saved.id;
+        task.title = saved.title;
+        task.minutes = saved.minutes;
+        task.fixed = saved.fixed;
+        task.dirty = false;
+        task.pending = null;
+        renderInputs();
+        return saved;
+      })
+      .catch(function (error) {
+        task.pending = null;
+        S.error = error.message;
+        renderPlan();
+      });
+    task.pending = call;
+    return call;
+  }
+
+  function deleteTask(index) {
+    var task = S.tasks[index];
+    if (!task) return Promise.resolve();
+    var ask = T('نمسح «' + task.title + '» من كل حتة؟', 'Delete “' + task.title + '” everywhere?');
+    if (task.id && !window.confirm(ask)) return Promise.resolve();
+    var call = task.id ? post(url(cfg.taskDelete, task.id), {}) : Promise.resolve();
+    return call.then(function () {
+      S.tasks.splice(index, 1);
+      renderInputs();
+      if (S.tasks.length) build();
+      else { S.plan = null; renderPlan(); }
+    }).catch(function (error) {
+      S.error = error.message;
+      renderPlan();
+    });
   }
 
   /* ---------- the plan ---------- */
@@ -188,37 +281,33 @@
     return '<div class="sheet" role="dialog" aria-modal="true"><div class="card">' +
       '<p class="lbl">' + T('عدّلي البلوك', 'Edit this block') + '</p>' +
       '<label class="field"><span>' + T('الاسم', 'Name') + '</span>' +
-      '<input class="range" type="text" id="edit-title" maxlength="80" value="' + esc(block.title) + '"></label>' +
+      '<input class="range" type="text" id="edit-title" maxlength="120" dir="auto" value="' + esc(block.title) + '"></label>' +
       '<label class="field" style="margin-top:8px"><span>' + T('المدة بالدقايق', 'Minutes') + '</span>' +
       '<input class="range" type="number" inputmode="numeric" min="5" max="480" step="5" id="edit-minutes" value="' + esc(block.minutes) + '"></label>' +
+      '<p class="hint">' + T('التعديل هنا بيغيّر المهمة نفسها، فهتلاقيه في «ترتيب المهام» كمان.',
+        'Editing here changes the task itself, so it shows on the board too.') + '</p>' +
       '<button class="btn" type="button" data-act="save-block">' + T('اتحفظ وأعيد الترتيب', 'Save and lay out again') + '</button>' +
-      '<button class="btn ghost" type="button" data-act="delete-block">' + T('امسحي البلوك', 'Delete this block') + '</button>' +
+      '<button class="btn ghost" type="button" data-act="delete-block">' + T('امسحي المهمة', 'Delete this task') + '</button>' +
       '<button class="alt" type="button" data-act="close-sheet">' + T('إلغاء', 'Cancel') + '</button>' +
       '</div></div>';
+  }
+
+  function flushTasks() {
+    // Laying the day out must use what she typed, so every changed row is written first.
+    var calls = [];
+    S.tasks.forEach(function (task, index) {
+      if (!String(task.title || '').trim()) return;
+      if (task.dirty || !task.id || task.pending) calls.push(saveTask(index));
+    });
+    return Promise.all(calls);
   }
 
   function build() {
     S.busy = true;
     S.error = '';
     renderPlan();
-    var body = {
-      windows: S.windows,
-      tasks: S.tasks.map(function (task) {
-        return { title: task.title, minutes: Number(task.minutes) || 0, fixed: task.fixed || null };
-      })
-    };
-    fetch(cfg.plan, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF, Accept: 'application/json' },
-      credentials: 'same-origin',
-      body: JSON.stringify(body)
-    }).then(function (response) {
-      return response.json().catch(function () { return {}; }).then(function (data) {
-        if (!response.ok) {
-          throw new Error((en() && ERR_EN[data.error]) || data.message || T('حصلت مشكلة، جرّبي تاني.', 'Something went wrong. Try again.'));
-        }
-        return data;
-      });
+    flushTasks().then(function () {
+      return post(cfg.plan, { windows: S.windows });
     }).then(function (data) {
       S.busy = false;
       S.plan = data.plan;
@@ -232,13 +321,38 @@
     });
   }
 
-  function renderInputs() {
-    var windows = $('#windows');
-    var tasks = $('#tasks');
-    if (windows) windows.innerHTML = windowsHtml();
-    if (tasks) tasks.innerHTML = tasksHtml();
-    totals();
+  function saveBlock() {
+    var block = S.plan.blocks[S.editing];
+    if (!block || !block.task_id) { S.editing = null; renderPlan(); return; }
+    var title = ($('#edit-title') || {}).value || '';
+    var minutes = Number(($('#edit-minutes') || {}).value) || 0;
+    post(url(cfg.taskUpdate, block.task_id), { title: title.trim(), minutes: minutes }).then(function () {
+      S.editing = null;
+      return loadTasks();
+    }).then(function () {
+      build();
+    }).catch(function (error) {
+      S.error = error.message;
+      renderPlan();
+    });
   }
+
+  function deleteBlock() {
+    var block = S.plan.blocks[S.editing];
+    if (!block || !block.task_id) { S.editing = null; renderPlan(); return; }
+    post(url(cfg.taskDelete, block.task_id), {}).then(function () {
+      S.editing = null;
+      return loadTasks();
+    }).then(function () {
+      if (S.tasks.length) build();
+      else { S.plan = null; renderPlan(); }
+    }).catch(function (error) {
+      S.error = error.message;
+      renderPlan();
+    });
+  }
+
+  /* ---------- her edits ---------- */
 
   function onInput(event) {
     var target = event.target;
@@ -247,21 +361,25 @@
       var part = target.getAttribute('data-part');
       S.windows[windowIndex][part] = target.value;
       totals();
-      save();
+      saveWindows();
       return;
     }
     if (target.hasAttribute('data-task')) {
       var taskIndex = Number(target.getAttribute('data-task'));
       var which = target.getAttribute('data-part');
-      if (which === 'title') S.tasks[taskIndex].title = target.value;
-      if (which === 'minutes') S.tasks[taskIndex].minutes = Number(target.value) || 0;
-      if (which === 'fixed') S.tasks[taskIndex].fixed = target.value;
+      var task = S.tasks[taskIndex];
+      if (!task) return;
+      if (which === 'title') task.title = target.value;
+      if (which === 'minutes') task.minutes = Number(target.value) || 0;
+      if (which === 'fixed') task.fixed = target.value;
       if (which === 'pinned') {
-        S.tasks[taskIndex].fixed = target.checked ? (S.tasks[taskIndex].fixed || '18:00') : '';
+        task.fixed = target.checked ? (task.fixed || '18:00') : '';
         renderInputs();
       }
+      task.dirty = true;
       totals();
-      save();
+      // 'change' is the moment she is done with the field: that is when it is saved.
+      if (event.type === 'change') saveTask(taskIndex);
     }
   }
 
@@ -272,82 +390,25 @@
     if (act === 'add-window') {
       S.windows.push({ start: '18:00', end: '19:00' });
       renderInputs();
-      save();
+      saveWindows();
       return;
     }
     if (act === 'remove-window') {
       S.windows.splice(Number(button.getAttribute('data-index')), 1);
       renderInputs();
-      save();
+      saveWindows();
       return;
     }
-    if (act === 'remove-task') {
-      S.tasks.splice(Number(button.getAttribute('data-index')), 1);
-      renderInputs();
-      save();
-      return;
-    }
-    if (act === 'edit-block') {
-      S.editing = Number(button.getAttribute('data-index'));
-      renderPlan();
-      return;
-    }
-    if (act === 'close-sheet') { S.editing = null; renderPlan(); return; }
-    if (act === 'save-block') {
-      var block = S.plan.blocks[S.editing];
-      var title = $('#edit-title').value.trim();
-      var minutes = Number($('#edit-minutes').value) || 0;
-      if (!title || minutes < 5) { S.editing = null; return renderPlan(); }
-      // the edit goes back into the task it came from, then the day is laid out again
-      var taskIndex = block.task ? block.task - 1 : -1;
-      if (taskIndex >= 0 && S.tasks[taskIndex]) {
-        S.tasks[taskIndex].title = title;
-        S.tasks[taskIndex].minutes = minutes;
-        save();
-        renderInputs();
-      }
-      S.editing = null;
-      build();
-      return;
-    }
-    if (act === 'delete-block') {
-      var target = S.plan.blocks[S.editing];
-      if (target && target.task) {
-        S.tasks.splice(target.task - 1, 1);
-        save();
-        renderInputs();
-      }
-      S.editing = null;
-      if (S.tasks.length) build();
-      else { S.plan = null; renderPlan(); }
-      return;
-    }
-  }
-
-  function adopt(data) {
-    if (!data) return false;
-    var windows = data.windows;
-    var tasks = data.tasks;
-    var used = false;
-    if (Array.isArray(windows) && windows.length) { S.windows = windows; used = true; }
-    if (Array.isArray(tasks) && tasks.length) { S.tasks = tasks; used = true; }
-    return used;
+    if (act === 'remove-task') { deleteTask(Number(button.getAttribute('data-index'))); return; }
+    if (act === 'edit-block') { S.editing = Number(button.getAttribute('data-index')); renderPlan(); return; }
+    if (act === 'save-block') { saveBlock(); return; }
+    if (act === 'delete-block') { deleteBlock(); return; }
+    if (act === 'close-sheet') { S.editing = null; renderPlan(); }
   }
 
   function boot() {
-    load();
+    loadWindows();
     renderInputs();
-    if (cfg.state) {
-      fetch(cfg.state, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
-        .then(function (response) { return response.json(); })
-        .then(function (data) {
-          if (adopt(data && data.day)) {
-            renderInputs();
-            if (S.tasks.length && S.tasks[0].title) build();
-          }
-        })
-        .catch(function () {});
-    }
     var host = $('#view');
     if (host) {
       host.addEventListener('click', onClick);
@@ -359,19 +420,36 @@
       addWindow.addEventListener('click', function () {
         S.windows.push({ start: '18:00', end: '19:00' });
         renderInputs();
-        save();
+        saveWindows();
       });
     }
     var addTask = $('#add-task');
     if (addTask) {
       addTask.addEventListener('click', function () {
-        S.tasks.push({ title: '', minutes: 30, fixed: '' });
+        S.tasks.push({ id: null, title: '', minutes: 30, fixed: '' });
         renderInputs();
-        save();
+        var rows = document.querySelectorAll('[data-task][data-part="title"]');
+        if (rows.length) rows[rows.length - 1].focus();
       });
     }
     var buildButton = $('#build');
     if (buildButton) buildButton.addEventListener('click', build);
+
+    // Her saved free windows and her tasks come from her account; the browser copy is
+    // only a fallback for a dropped connection.
+    if (cfg.state) {
+      fetch(cfg.state, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+          var day = (data && data.day) || {};
+          if (Array.isArray(day.windows) && day.windows.length) S.windows = day.windows;
+          renderInputs();
+        })
+        .catch(function () {});
+    }
+    loadTasks().then(function () {
+      if (S.tasks.length) build();
+    });
 
     var root = document.documentElement;
     var themeButton = $('#theme-toggle');
