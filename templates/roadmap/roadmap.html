@@ -36,6 +36,24 @@
 
     <div id="roadmap-result" aria-live="polite"></div>
 
+    <section class="gen" id="gen" aria-labelledby="gen-title">
+      <p class="lbl" id="gen-title">
+        <span data-lang="ar">موضوع تاني؟ اعملي خريطة جديدة</span>
+        <span data-lang="en" hidden>Another subject? Build a new path</span>
+      </p>
+      <p class="hint gen-note">
+        <span data-lang="ar">الخطوات دي بيرتّبها الذكاء الاصطناعي، واللينكات كلها من مصادر اتفحصت بإيدنا بتاريخ {{ updated_at }}. لو مفيش مصدر متحقق لخطوة، بنقول كده صريح.</span>
+        <span data-lang="en" hidden>The steps are ordered by AI; every link comes from a source we checked by hand on {{ updated_at }}. When a step has no verified source, we say so.</span>
+      </p>
+      <button class="btn ghost" type="button" id="gen-btn"
+              data-authed="{% if user.is_authenticated %}1{% else %}0{% endif %}"
+              data-login="{% url 'login' %}">
+        <span data-lang="ar">اعملي خريطة للموضوع المكتوب</span>
+        <span data-lang="en" hidden>Build a path for that subject</span>
+      </button>
+      <div id="gen-result" aria-live="polite"></div>
+    </section>
+
     <p class="hint">
       <span data-lang="ar">المصادر كلها مجانية، وكل لينك اتفتح واتأكد منه يوم {{ updated_at }}.</span>
       <span data-lang="en" hidden>Every source is free, and every link was opened and checked on {{ updated_at }}.</span>
@@ -43,7 +61,7 @@
   </main>
 </div>
 <noscript><p class="demo">الصفحة محتاجة جافاسكريبت. / This page needs JavaScript.</p></noscript>
-<script>window.FMTY_ROADMAP = { match: "{% url 'roadmap_match' %}", csrf: "{{ csrf_token }}", tracks: {{ tracks|safe }} };</script>
+<script>window.FMTY_ROADMAP = { match: "{% url 'roadmap_match' %}", generate: "{% url 'roadmap_generate' %}", csrf: "{{ csrf_token }}", tracks: {{ tracks|safe }} };</script>
 <script src="{% static 'lakhli/i18n.js' %}" defer></script>
 <script src="{% static 'roadmap/roadmap.js' %}" defer></script>
 </body>

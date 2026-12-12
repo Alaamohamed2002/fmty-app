@@ -5,12 +5,17 @@ it before signing up. The track content comes from a data file, not from the dat
 """
 import json
 
+from django.core.cache import cache
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from . import matching
+from chat.providers import ChatError
+
+from . import cache_key, generator, matching, models
+from .models import Resource, Roadmap
 
 
 def _track_json(track):
@@ -91,3 +96,152 @@ def match(request):
             }
         )
     return JsonResponse({"matched": True, "query": query, "track": _track_json(track)})
+
+
+# ---------------------------------------------------------------------------
+# Generated roadmaps: the model orders the steps, the catalogue supplies the links
+# ---------------------------------------------------------------------------
+
+GENERATIONS_PER_HOUR = 10
+STALE_AFTER_DAYS = 60
+
+
+def _api_error(code, message, status, **extra):
+    body = {"error": code, "message": message}
+    body.update(extra)
+    return JsonResponse(body, status=status)
+
+
+def _generation_key(user):
+    return f"roadmap-generate-{user.id}"
+
+
+def generations_used(user):
+    return cache.get(_generation_key(user), 0)
+
+
+def count_generation(user):
+    key = _generation_key(user)
+    cache.add(key, 0, timeout=3600)
+    try:
+        return cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=3600)
+        return 1
+
+
+def _candidates(track):
+    """Which verified resources the model may pick from.
+
+    Only resources that plausibly belong to what was typed. Handing a veterinary
+    student the front-end catalogue produced a front-end path with real front-end
+    links on it: the model obeyed, and the page would have been wrong. A track with
+    no matching resource gets an empty catalogue, so every step comes back with no
+    source instead of a link to something unrelated.
+    """
+    curated = matching.match(track)
+    active = list(Resource.objects.filter(is_active=True))
+    if curated is not None:
+        own = [resource for resource in active if curated["id"] in resource.topic_list]
+        if own:
+            return own
+    text = matching.normalize(track)
+    words = {word for word in text.split() if len(word) > 2}
+    fitting = [
+        resource
+        for resource in active
+        if any(
+            matching.normalize(topic) in text or (words and matching.normalize(topic) in words)
+            for topic in resource.topic_list
+        )
+    ]
+    fitting.sort(key=lambda resource: -resource.verified_at.toordinal())
+    return fitting
+
+
+def _roadmap_json(entry):
+    return {
+        "matched": True,
+        "generated": True,
+        "track": entry.track_label,
+        "language": entry.language,
+        "cache_key": entry.cache_key,
+        "created_at": entry.created_at.isoformat(),
+        "serve_count": entry.serve_count,
+        "steps": entry.steps,
+    }
+
+
+@require_POST
+def generate_roadmap(request):
+    if not request.user.is_authenticated:
+        return _api_error("login_required", "لازم تدخلي الأول عشان نعمل خريطة.", 401)
+
+    if request.content_type == "application/json" and request.body:
+        try:
+            data = json.loads(request.body)
+        except ValueError:
+            return _api_error("invalid_json", "مش فاهمين الطلب.", 400)
+    else:
+        data = request.POST.dict()
+
+    track = str(data.get("track") or "").strip()
+    if len(track) < 2:
+        return _api_error("track_required", "اكتبي اسم الموضوع اللي عايزة تذاكريه.", 400)
+    if len(track) > 80:
+        return _api_error("track_too_long", "اسم الموضوع طويل أوي. اختصريه.", 400)
+
+    key = cache_key.cache_key(track)
+    language = cache_key.language_of(track)
+    version = models.catalogue_version()
+    now = timezone.now()
+
+    entry = Roadmap.objects.filter(cache_key=key).first()
+    if (
+        entry is not None
+        and entry.catalogue_version == version
+        and (now - entry.created_at).days < STALE_AFTER_DAYS
+    ):
+        entry.last_served_at = now
+        entry.serve_count = entry.serve_count + 1
+        entry.save(update_fields=["last_served_at", "serve_count"])
+        return JsonResponse(_roadmap_json(entry))
+
+    if generations_used(request.user) >= GENERATIONS_PER_HOUR:
+        return _api_error(
+            "throttled",
+            "وصلتي لحد الخرائط الجديدة في الساعة. جرّبي تاني بعد شوية.",
+            429,
+        )
+
+    resources = _candidates(track)
+    if not Resource.objects.filter(is_active=True).exists():
+        return _api_error(
+            "catalogue_empty",
+            "مفيش مصادر متحقق منها عندنا لسه، فمش هنقدر نعمل خريطة بلينكات حقيقية.",
+            503,
+        )
+
+    try:
+        steps = generator.generate(track, resources, language)
+    except ChatError as error:
+        response = _api_error(error.code, error.message, error.status)
+        retry_after = getattr(error, "retry_after", None)
+        if retry_after:
+            response["Retry-After"] = str(retry_after)
+        return response
+
+    count_generation(request.user)
+    entry, _ = Roadmap.objects.update_or_create(
+        cache_key=key,
+        defaults={
+            "track_label": track,
+            "language": language,
+            "steps": steps,
+            "catalogue_version": version,
+            "model": generator.MODEL,
+            "last_served_at": now,
+            "serve_count": 1,
+        },
+    )
+    return JsonResponse(_roadmap_json(entry), status=201)

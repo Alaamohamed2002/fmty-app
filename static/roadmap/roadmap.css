@@ -30,3 +30,17 @@
 .empty-card p{font-size:14px;line-height:1.8}
 .track-list{margin:10px 0 0;padding-inline-start:18px;font-size:13px;line-height:1.9;color:var(--muted)}
 .track-list b{color:var(--ink)}
+
+/* the generated path: model-ordered steps, verified resources only */
+.gen{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.gen-note{text-align:start;max-width:52ch;margin-inline:0}
+.gen-step{border:1px solid var(--edge);border-radius:16px;background:linear-gradient(180deg,var(--card1),var(--card2));padding:13px;margin-top:10px}
+.gen-head{display:flex;gap:10px;align-items:flex-start}
+.gen-num{flex:none;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font:800 12px/1 Arial;color:#16191c;background:var(--lt)}
+.gen-title{font-size:15px;font-weight:800;line-height:1.5}
+.gen-goal{font-size:13px;color:var(--muted);line-height:1.7;margin-top:2px}
+.gen-res{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--fill);padding:10px 12px}
+.gen-res b{display:block;font-size:13.5px;color:var(--lt)}
+.gen-res small{display:block;font-size:11px;color:var(--faint);margin-top:2px}
+.gen-open{display:inline-flex;align-items:center;min-height:40px;margin-top:6px;font-size:12.5px;font-weight:750;color:var(--lt);text-decoration:underline}
+.gen-none{margin-top:10px;font-size:12.5px;color:var(--muted);border:1px dashed var(--edge);border-radius:12px;padding:9px 12px}

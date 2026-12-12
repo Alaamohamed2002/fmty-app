@@ -10,7 +10,16 @@
 
   var ERR_EN = {
     query_required: 'Type the field you want to study first.',
-    invalid_json: 'We could not read that request.'
+    invalid_json: 'We could not read that request.',
+    track_required: 'Type the subject you want to study.',
+    track_too_long: 'That subject name is too long. Shorten it.',
+    roadmap_failed: 'We could not build the path right now. Try again in a little while.',
+    catalogue_empty: 'We have no verified sources yet, so we cannot build a path with real links.',
+    throttled: 'You reached the limit of new paths per hour. Try again in a little while.',
+    key_missing: 'The path builder is not set up on the server yet.',
+    busy: 'The service is busy right now. Try again in a little while.',
+    upstream: 'The service answered with an error. Try again in a little while.',
+    timeout: 'The service did not answer. Try again.'
   };
 
   var S = { query: '', busy: false, result: null, error: '' };
@@ -157,6 +166,77 @@
     });
   }
 
+
+  /* ---------- the generated path ---------- */
+
+  var GEN = { busy: false, data: null, error: '', needsLogin: false, loginUrl: '/login/' };
+
+  function genStep(step) {
+    var resource = step.resource;
+    var body = '';
+    if (resource) {
+      body = '<div class="gen-res"><b dir="auto">' + esc(resource.title) + '</b>' +
+        '<small>' + esc(resource.site) + ' · ' + T('آخر مراجعة: ', 'Last checked: ') + esc(resource.verified_at) + '</small>' +
+        '<a class="gen-open" href="' + esc(resource.url) + '" target="_blank" rel="noopener noreferrer">' +
+        T('فتح المصدر', 'Open the source') + '</a></div>';
+    } else {
+      body = '<p class="gen-none">' + T('مفيش مصدر متحقق منه للخطوة دي لسه.', 'No verified resource for this step yet.') + '</p>';
+    }
+    return '<div class="gen-step"><div class="gen-head">' +
+      '<span class="gen-num">' + num(step.order) + '</span>' +
+      '<div><div class="gen-title" dir="auto">' + esc(step.title) + '</div>' +
+      (step.goal ? '<div class="gen-goal" dir="auto">' + esc(step.goal) + '</div>' : '') +
+      '</div></div>' + body + '</div>';
+  }
+
+  function renderGenerated() {
+    var host = $('#gen-result');
+    if (!host) return;
+    if (GEN.needsLogin) {
+      host.innerHTML = '<p class="hint">' + T('عشان نعمل خريطة لأي موضوع، لازم تكوني داخلة.', 'Building a path for any subject needs you to be signed in.') +
+        ' <a href="' + esc(GEN.loginUrl || '/login/') + '">' + T('دخول', 'Sign in') + '</a></p>';
+      return;
+    }
+    if (GEN.busy) {
+      host.innerHTML = '<div class="load"><span class="spin"></span>' + T('بجهّز الخريطة…', 'Building the path…') + '</div>';
+      return;
+    }
+    if (GEN.error) {
+      host.innerHTML = '<div class="card empty-card"><p dir="auto">' + esc(GEN.error) + '</p></div>';
+      return;
+    }
+    if (!GEN.data) { host.innerHTML = ''; return; }
+    host.innerHTML = GEN.data.steps.map(genStep).join('');
+  }
+
+  function generate(track) {
+    GEN.busy = true;
+    GEN.error = '';
+    GEN.data = null;
+    renderGenerated();
+    fetch(cfg.generate, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF, Accept: 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ track: track })
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (response.status === 401) { throw { login: true }; }
+        if (!response.ok) throw new Error((en() && ERR_EN[data.error]) || data.message || T('حصلت مشكلة، جرّبي تاني.', 'Something went wrong. Try again.'));
+        return data;
+      });
+    }).then(function (data) {
+      GEN.busy = false;
+      GEN.data = data;
+      renderGenerated();
+    }).catch(function (error) {
+      GEN.busy = false;
+      if (error && error.login) { GEN.needsLogin = true; renderGenerated(); return; }
+      GEN.error = error.message;
+      renderGenerated();
+    });
+  }
+
   function boot() {
     var form = $('#roadmap-form');
     var input = $('#track-input');
@@ -167,6 +247,19 @@
       if (!value) { input.focus(); return; }
       ask(value);
     });
+
+    var genButton = $('#gen-btn');
+    if (genButton) {
+      GEN.loginUrl = genButton.getAttribute('data-login') || '/login/';
+      GEN.needsLogin = genButton.getAttribute('data-authed') !== '1';
+      genButton.addEventListener('click', function () {
+        var value = (input.value || '').trim();
+        if (!value) { input.focus(); return; }
+        if (GEN.needsLogin) { renderGenerated(); return; }
+        generate(value);
+      });
+      renderGenerated();
+    }
     input.addEventListener('input', function () { S.query = input.value; });
 
     var root = document.documentElement;
@@ -183,6 +276,7 @@
     document.addEventListener('fmty:lang', function () {
       if (input) S.query = input.value;
       render();
+      renderGenerated();
     });
 
     // a link like /roadmap/?q=frontend answers straight away
