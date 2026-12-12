@@ -23,6 +23,12 @@ EN = {
     "اختار طالب ولا مدرس.": "Pick student or teacher.",
     "الإيميل أو الباسورد مش مظبوط. جرّب تاني.":
         "The email or the password is not right. Try again.",
+    "الباسورد الحالي مش مظبوط.": "That current password is not right.",
+    "الباسورد الجديد لازم يبقى ٨ حروف على الأقل.": "The new password needs to be 8 characters at least.",
+    "الباسورد الجديد ده سهل تتوقعه. جرّب واحد أطول وفيه حروف وأرقام.":
+        "That new password is easy to guess. Try a longer one with letters and numbers.",
+    "الباسورد الجديد لازم يبقى مختلف عن القديم.": "The new password has to be different from the old one.",
+    "الباسورد الجديد وتأكيده مش زي بعض.": "The new password and its confirmation do not match.",
     "محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.":
         "Too many attempts in a short time. Wait a little and try again.",
 }

@@ -1,0 +1,14 @@
+/* The bell and the list behind it. */
+
+.bell{position:relative;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;
+  border:1px solid var(--line);background:var(--fill);color:var(--muted);text-decoration:none}
+.bell-dot{position:absolute;top:7px;inset-inline-end:8px;width:7px;height:7px;border-radius:50%;
+  background:#e0857a;box-shadow:0 0 0 2px var(--card1)}
+
+.notes{display:grid;gap:10px;margin-top:12px}
+.note{border:1px solid var(--line);border-radius:13px;background:var(--fill);padding:11px 13px}
+.note.unread{border-color:#e0857a66}
+.note b{display:block;font-size:14px;font-weight:800;color:var(--txt)}
+.note p{margin:5px 0 0;font-size:12.5px;line-height:1.85;color:var(--muted)}
+.note time{display:block;margin-top:7px;font:700 10.5px/1.6 Arial;color:var(--faint)}
+.empty-card p{font-size:13px;line-height:1.9;color:var(--muted);margin:6px 0 0}

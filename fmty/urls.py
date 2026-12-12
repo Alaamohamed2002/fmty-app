@@ -14,6 +14,7 @@ urlpatterns = [
     path("", include("board.urls")),
     path("", include("faith.urls")),
     path("", include("feedback.urls")),
+    path("", include("notify.urls")),
     path("robots.txt", views.robots_txt, name="robots"),
     path("sitemap.xml", views.sitemap_xml, name="sitemap"),
     path("admin/", admin.site.urls),

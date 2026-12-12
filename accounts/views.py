@@ -1,5 +1,6 @@
 from django.conf import settings
-from django.contrib.auth import views as auth_views
+from django.contrib.auth import update_session_auth_hash, views as auth_views
+from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
@@ -14,7 +15,7 @@ from django.views.decorators.http import require_POST, require_http_methods
 from django.contrib.auth import login as auth_login, logout as auth_logout
 
 from . import throttle
-from .forms import LoginForm, RegisterForm
+from .forms import ChangePasswordForm, LoginForm, RegisterForm
 
 
 def home(request):
@@ -183,3 +184,26 @@ class PasswordResetConfirmView(NoIndexMixin, auth_views.PasswordResetConfirmView
 
 class PasswordResetCompleteView(NoIndexMixin, auth_views.PasswordResetCompleteView):
     template_name = "accounts/password_reset_complete.html"
+
+
+@never_cache
+@login_required
+def profile(request):
+    """Her account: who she is, and the one thing she can change here — the password."""
+    return render(request, "accounts/profile.html", {"changed": False})
+
+
+@never_cache
+@login_required
+@require_POST
+def change_password(request):
+    """Change her own password, with the current one asked for first."""
+    form = ChangePasswordForm(request.POST, user=request.user)
+    changed = False
+    if form.is_valid():
+        request.user.set_password(form.cleaned_data["new_password"])
+        request.user.save(update_fields=["password"])
+        update_session_auth_hash(request, request.user)
+        changed = True
+        form = ChangePasswordForm(user=request.user)
+    return render(request, "accounts/profile.html", {"form": form, "changed": changed})

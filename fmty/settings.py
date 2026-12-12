@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "board",
     "faith",
     "feedback",
+    "notify",
 ]
 
 MIDDLEWARE = [
@@ -123,6 +124,13 @@ LOGOUT_REDIRECT_URL = "home"
 # and nothing is sent anywhere. Point FMTY_EMAIL_BACKEND at an SMTP backend only when
 # real delivery is set up and approved.
 EMAIL_BACKEND = env("FMTY_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+# On the host, point these at her mail provider. Nothing secret lives in the repo: they are
+# read from the environment, and with none of them set the console backend above is used.
+EMAIL_HOST = env("FMTY_EMAIL_HOST", "")
+EMAIL_PORT = int(env("FMTY_EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("FMTY_EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("FMTY_EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("FMTY_EMAIL_TLS", True)
 EMAIL_FILE_PATH = BASE_DIR / "mail"  # used only by the file backend
 DEFAULT_FROM_EMAIL = env("FMTY_FROM_EMAIL", "FMTY <no-reply@fmty.local>")
 # the reset link in the email stops working after three hours

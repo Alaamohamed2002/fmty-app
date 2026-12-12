@@ -19,6 +19,11 @@ MSG_PASSWORD_WEAK = "الباسورد ده سهل تتوقعه. جرّب واح�
 MSG_NAME_REQUIRED = "اكتب اسمك."
 MSG_NAME_SHORT = "اكتب اسمك، حرفين على الأقل."
 MSG_LOGIN_FAILED = "الإيميل أو الباسورد مش مظبوط. جرّب تاني."
+MSG_CURRENT_WRONG = "الباسورد الحالي مش مظبوط."
+MSG_NEW_SHORT = "الباسورد الجديد لازم يبقى ٨ حروف على الأقل."
+MSG_NEW_WEAK = "الباسورد الجديد ده سهل تتوقعه. جرّب واحد أطول وفيه حروف وأرقام."
+MSG_NEW_SAME = "الباسورد الجديد لازم يبقى مختلف عن القديم."
+MSG_CONFIRM_MISMATCH = "الباسورد الجديد وتأكيده مش زي بعض."
 
 
 class RegisterForm(forms.Form):
@@ -96,4 +101,43 @@ class LoginForm(forms.Form):
                 # Same message for "no such account" and "wrong password" so the
                 # form cannot be used to find out which emails exist.
                 raise forms.ValidationError(MSG_LOGIN_FAILED, code="login_failed")
+        return cleaned
+
+
+class ChangePasswordForm(forms.Form):
+    """Her own password change: the current one, then the new one twice."""
+
+    current_password = forms.CharField(error_messages={"required": MSG_PASSWORD_REQUIRED})
+    new_password = forms.CharField(error_messages={"required": MSG_PASSWORD_REQUIRED})
+    confirm_password = forms.CharField(error_messages={"required": MSG_PASSWORD_REQUIRED})
+
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_current_password(self):
+        current = self.cleaned_data["current_password"]
+        if not self.user or not self.user.check_password(current):
+            raise forms.ValidationError(MSG_CURRENT_WRONG, code="current_wrong")
+        return current
+
+    def clean(self):
+        cleaned = super().clean()
+        new = cleaned.get("new_password")
+        confirm = cleaned.get("confirm_password")
+        if new and confirm and new != confirm:
+            self.add_error(
+                "confirm_password",
+                forms.ValidationError(MSG_CONFIRM_MISMATCH, code="confirm_mismatch"),
+            )
+        if new:
+            if len(new) < 8:
+                self.add_error("new_password", forms.ValidationError(MSG_NEW_SHORT, code="password_short"))
+            elif self.user and self.user.check_password(new):
+                self.add_error("new_password", forms.ValidationError(MSG_NEW_SAME, code="password_same"))
+            else:
+                try:
+                    validate_password(new, user=self.user)
+                except ValidationError:
+                    self.add_error("new_password", forms.ValidationError(MSG_NEW_WEAK, code="password_weak"))
         return cleaned
