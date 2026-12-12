@@ -52,6 +52,10 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves the collected static files straight from the app, so the host needs no
+    # separate static server or nginx rule. It sits right after SecurityMiddleware
+    # as its own docs require.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "fmty.middleware.RealClientAddressMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -146,6 +150,16 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# collectstatic writes here and WhiteNoise serves from here. Compressed (not
+# manifest) storage on purpose: the templates and the tool pages build some asset
+# paths in JavaScript, and a manifest backend would refuse to render a name it did
+# not hash.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+WHITENOISE_MAX_AGE = 60 * 60 * 24 * 30
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
