@@ -11,6 +11,8 @@ Two milestones are in the repo so far.
    by Django, and logging in and out creates and ends a real session.
 2. **لخصلي, backend foundation.** Account-owned conversations and saved summaries,
    private to the account that made them, plus a real local summary of Arabic text.
+3. **Password reset.** Django's own token reset, on FMTY's screens, with the email
+   kept on this machine.
 
 The eight tool screens, the contact form and deployment are not part of either.
 
@@ -32,12 +34,33 @@ Real:
 Still placeholder or missing (unchanged from the demo, tracked before release):
 
 - The eight tool cards on the landing point at `#features`; no tool pages yet.
-- «نسيت الباسورد؟» still says it is not connected — there is no password reset yet.
+- «نسيت الباسورد؟» on the login card opens the real reset flow. It sends mail only
+  through the local backend until a sending account is set up.
 - The footer links «تواصل» and «الخصوصية» point at `/contact` and `/privacy`,
   which do not exist yet (they will 404).
 - The terms sentence on the registration card has no links, because the terms and
   privacy pages do not exist yet.
 - The globe button in the landing nav is a language placeholder.
+
+## Password reset
+
+Django's own reset flow: a token in a one-use link that expires after three hours. The
+screens reuse the auth card, so it looks like the rest of FMTY. `/password-reset/`,
+`/password-reset/sent/`, `/password-reset/<uid>/<token>/` and `/password-reset/done/`
+are all `noindex`.
+
+Nothing is sent to a real inbox by default: `EMAIL_BACKEND` defaults to the console
+backend, so the mail is printed in the `runserver` output and nowhere else. To read it
+as a file instead:
+
+```bash
+FMTY_EMAIL_BACKEND=django.core.mail.backends.filebased.EmailBackend python manage.py runserver
+# messages land in ./mail/ (git-ignored)
+```
+
+Set `FMTY_EMAIL_BACKEND` to an SMTP backend and `FMTY_FROM_EMAIL` to a real sender only
+when a sending account exists. The reset page answers the same way whether or not the
+address has an account, so it cannot be used to find out who is registered.
 
 ## لخصلي backend (conversations and saved summaries)
 
@@ -106,7 +129,7 @@ python manage.py createsuperuser        # asks for email + password
 ## Tests
 
 ```bash
-python manage.py test          # 62 behaviour tests, no browser needed
+python manage.py test          # 76 behaviour tests, no browser needed
 ```
 
 Accounts: registration writes one user with a hashed password, role and name;
@@ -116,6 +139,13 @@ typed after an error; wrong password and unknown email give the same message; `n
 is honoured only for same-site URLs; logout needs POST; CSRF is enforced; the landing
 page is indexable while the auth pages are `noindex`; the sitemap lists only `/`;
 the favicon and apple-touch-icon are referenced and present.
+
+Password reset: the login card links to it; a known address gets exactly one Arabic
+email with a working link; an unknown or inactive address gets the same redirect and no
+mail; the link opens the set-password form, the new password works and the old one does
+not; the link stops working after one use; a made-up token shows the invalid-link page;
+mismatched and weak passwords are refused; the POST needs CSRF; the mail never contains
+the password.
 
 لخصلي: a summary keeps sentences from the text in their original order; the length
 choices differ; short, empty and oversized text are refused; every endpoint needs a
@@ -189,8 +219,9 @@ hid the forms without JavaScript — the forms are real now, so they must work w
    forwarded header; check `manage.py check --deploy` is clean.
 3. Production database (Postgres) and backups; static files served by the host or a
    CDN (`collectstatic`).
-4. Email: password reset and email verification need an SMTP account. Until then the
-   «نسيت الباسورد؟» control stays unconnected.
-5. Login rate limiting / lockout (e.g. `django-axes`) before the site is public.
+4. Email: the reset flow is wired, but real delivery needs an SMTP account
+   (`FMTY_EMAIL_BACKEND`, `FMTY_FROM_EMAIL`) and a sending domain. Until then the mail
+   only appears in the server console.
+5. Login rate limiting / lockout before the site is public.
 6. Terms, privacy and contact pages — the footer and the registration card link to them.
 7. Decide where it is deployed (the demo stays on GitHub Pages meanwhile).

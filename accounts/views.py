@@ -1,9 +1,11 @@
 from django.conf import settings
+from django.contrib.auth import views as auth_views
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
@@ -96,3 +98,36 @@ def register_view(request):
 def logout_view(request):
     auth_logout(request)
     return redirect("home")
+
+
+# --- password reset ---------------------------------------------------------
+# Django's own reset flow (token in the link, single use, expiring), wrapped only to
+# give it FMTY's screens and to keep the pages out of search results.
+
+
+class NoIndexMixin:
+    @method_decorator(never_cache)
+    def dispatch(self, request, *args, **kwargs):
+        response = super().dispatch(request, *args, **kwargs)
+        response["X-Robots-Tag"] = "noindex"
+        return response
+
+
+class PasswordResetView(NoIndexMixin, auth_views.PasswordResetView):
+    template_name = "accounts/password_reset_form.html"
+    email_template_name = "accounts/password_reset_email.txt"
+    subject_template_name = "accounts/password_reset_subject.txt"
+    success_url = reverse_lazy("password_reset_done")
+
+
+class PasswordResetDoneView(NoIndexMixin, auth_views.PasswordResetDoneView):
+    template_name = "accounts/password_reset_done.html"
+
+
+class PasswordResetConfirmView(NoIndexMixin, auth_views.PasswordResetConfirmView):
+    template_name = "accounts/password_reset_confirm.html"
+    success_url = reverse_lazy("password_reset_complete")
+
+
+class PasswordResetCompleteView(NoIndexMixin, auth_views.PasswordResetCompleteView):
+    template_name = "accounts/password_reset_complete.html"

@@ -1,10 +1,13 @@
-/* FMTY auth pages: theme, show/hide password, role note, strength line, inline checks.
-   The forms now post to Django. The checks below are a fast first pass; the server
-   validates everything again, and a server error comes back in the same field message. */
+/* FMTY auth screens: theme, show/hide password, role note, strength line, inline checks.
+   Used by the login/register card and by the password reset screens. The forms post to
+   Django; the checks below are a fast first pass, and the server validates everything
+   again. A server error comes back in the same field message. */
 (function () {
   'use strict';
-  var root = document.documentElement, card = document.getElementById('card');
+  var root = document.documentElement;
+  var card = document.getElementById('card');
   var meta = document.getElementById('theme-color');
+
   function setTheme(t, persist) {
     root.dataset.theme = t;
     if (meta) meta.setAttribute('content', t === 'light' ? '#f4f5f7' : '#0b0c10');
@@ -16,12 +19,20 @@
     setTheme(root.dataset.theme === 'light' ? 'dark' : 'light', true);
   });
 
-  /* the two faces: both are in the page, so whatever was typed is kept while flipping */
+  /* the two faces of the login/register card: both stay in the page, so whatever was
+     typed is kept while flipping */
   var faces = { login: document.getElementById('face-login'), register: document.getElementById('face-register') };
-  var urls = { login: card.dataset.loginUrl, register: card.dataset.registerUrl };
   var pages = document.querySelector('.pages');
-  function fit() { var f = faces[card.dataset.mode]; if (pages && f) pages.style.height = f.offsetHeight + 'px'; }
+  var hasCard = !!(card && faces.login && faces.register);
+  var urls = hasCard ? { login: card.dataset.loginUrl, register: card.dataset.registerUrl } : {};
+
+  function fit() {
+    if (!hasCard) return;
+    var face = faces[card.dataset.mode];
+    if (pages && face) pages.style.height = face.offsetHeight + 'px';
+  }
   function show(mode, push) {
+    if (!hasCard) return;
     card.dataset.mode = mode;
     Object.keys(faces).forEach(function (k) {
       var on = k === mode;
@@ -43,11 +54,13 @@
       show(a.dataset.flip, true);
     });
   });
-  show(card.dataset.mode, false);
-  window.fitCard = fit;
-  window.addEventListener('resize', fit);
-  if (window.ResizeObserver) { var ro = new ResizeObserver(fit); ro.observe(faces.login); ro.observe(faces.register); }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  if (hasCard) {
+    show(card.dataset.mode, false);
+    window.fitCard = fit;
+    window.addEventListener('resize', fit);
+    if (window.ResizeObserver) { var ro = new ResizeObserver(fit); ro.observe(faces.login); ro.observe(faces.register); }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  }
 
   /* show / hide password */
   Array.prototype.forEach.call(document.querySelectorAll('[data-eye]'), function (b) {
@@ -71,9 +84,17 @@
     'l-pw': function (v) { return v ? '' : 'اكتب الباسورد.'; },
     'r-name': function (v) { return v.trim().length >= 2 ? '' : 'اكتب اسمك، حرفين على الأقل.'; },
     'r-email': function (v) { return !v ? 'اكتب إيميلك.' : (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'الإيميل ده مش مظبوط، راجع الكتابة.'); },
-    'r-pw': function (v) { return v.length >= 8 ? '' : 'الباسورد لازم يبقى ٨ حروف على الأقل.'; }
+    'r-pw': function (v) { return v.length >= 8 ? '' : 'الباسورد لازم يبقى ٨ حروف على الأقل.'; },
+    'p-email': function (v) { return !v ? 'اكتب إيميلك.' : (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'الإيميل ده مش مظبوط، راجع الكتابة.'); },
+    'p-pw': function (v) { return v.length >= 8 ? '' : 'الباسورد لازم يبقى ٨ حروف على الأقل.'; },
+    'p-pw2': function (v) {
+      var first = document.getElementById('p-pw');
+      if (!v) return 'اكتب الباسورد تاني.';
+      return (first && v !== first.value) ? 'الباسوردين مش زي بعض.' : '';
+    }
   };
   function check(input, force) {
+    if (!rules[input.id]) return true;
     var field = input.closest('[data-field]');
     if (!field) return true;
     var msg = field.querySelector('.msg span:last-child');
@@ -92,7 +113,7 @@
     i.addEventListener('input', function () {
       if (i.dataset.touched === '1' || i.value.length > 2) i.dataset.touched = '1';
       check(i);
-      if (id === 'r-pw') strength(i.value);
+      if (id === 'r-pw' || id === 'p-pw') strength(i.value);
     });
     i.addEventListener('blur', function () { if (i.value) i.dataset.touched = '1'; check(i); });
   });
@@ -127,8 +148,5 @@
       }
     });
   }
-  wire('login-form'); wire('reg-form');
-  Array.prototype.forEach.call(document.querySelectorAll('[data-soon]'), function (b) {
-    b.addEventListener('click', function () { b.textContent = 'استرجاع الباسورد لسه مش متوصل.'; });
-  });
+  wire('login-form'); wire('reg-form'); wire('reset-form');
 })();

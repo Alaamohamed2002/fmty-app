@@ -104,6 +104,16 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "home"
 
+# --- email (password reset) -------------------------------------------------
+# The default keeps every message on this machine: it is printed in the server console
+# and nothing is sent anywhere. Point FMTY_EMAIL_BACKEND at an SMTP backend only when
+# real delivery is set up and approved.
+EMAIL_BACKEND = env("FMTY_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_FILE_PATH = BASE_DIR / "mail"  # used only by the file backend
+DEFAULT_FROM_EMAIL = env("FMTY_FROM_EMAIL", "FMTY <no-reply@fmty.local>")
+# the reset link in the email stops working after three hours
+PASSWORD_RESET_TIMEOUT = int(env("FMTY_PASSWORD_RESET_TIMEOUT", str(60 * 60 * 3)))
+
 # --- language, time, static -------------------------------------------------
 LANGUAGE_CODE = "ar"
 TIME_ZONE = "Africa/Cairo"
