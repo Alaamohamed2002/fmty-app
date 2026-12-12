@@ -1,0 +1,254 @@
+{
+ "meta": {
+  "title": "أحاديث قصيرة من صحيح البخاري وصحيح مسلم",
+  "source": "sunnah.com — each hadith was fetched from its own page (see \"url\")",
+  "downloaded": "2026-12-12",
+  "license": "The Arabic hadith text is the published text of the two collections (public domain as classical works). The sunnah.com pages were used only to read and verify it; no bulk copying of sunnah.com content.",
+  "selection_rule": "Only hadith from Sahih al-Bukhari and Sahih Muslim; chosen so that the complete published text (isnad included) is short, about 190-600 characters.",
+  "verification": "For every entry the Arabic text was read from the sunnah.com page of that exact number, and its closing words were matched against an independent digitisation of the same collection (see cross_check).",
+  "count": 20,
+  "note": "Text includes the isnad exactly as published; nothing was trimmed or paraphrased."
+ },
+ "hadiths": [
+  {
+   "collection": "Sahih al-Bukhari",
+   "number": 12,
+   "reference": "Sahih al-Bukhari 12",
+   "in_book_reference": null,
+   "text": "حَدَّثَنَا عَمْرُو بْنُ خَالِدٍ، قَالَ حَدَّثَنَا اللَّيْثُ، عَنْ يَزِيدَ، عَنْ أَبِي الْخَيْرِ، عَنْ عَبْدِ اللَّهِ بْنِ عَمْرٍو ـ رضى الله عنهما ـ أَنَّ رَجُلاً، سَأَلَ النَّبِيَّ صلى الله عليه وسلم أَىُّ الإِسْلاَمِ خَيْرٌ قَالَ ‏\"‏ تُطْعِمُ الطَّعَامَ، وَتَقْرَأُ السَّلاَمَ عَلَى مَنْ عَرَفْتَ وَمَنْ لَمْ تَعْرِفْ ‏\"‏‏.‏",
+   "url": "https://sunnah.com/bukhari:12",
+   "cross_check": {
+    "source": "fawazahmed0/hadith-api (ara-bukhari, Unlicense)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih al-Bukhari",
+   "number": 75,
+   "reference": "Sahih al-Bukhari 75",
+   "in_book_reference": null,
+   "text": "حَدَّثَنَا أَبُو مَعْمَرٍ، قَالَ حَدَّثَنَا عَبْدُ الْوَارِثِ، قَالَ حَدَّثَنَا خَالِدٌ، عَنْ عِكْرِمَةَ، عَنِ ابْنِ عَبَّاسٍ، قَالَ ضَمَّنِي رَسُولُ اللَّهِ صلى الله عليه وسلم وَقَالَ ‏\"‏ اللَّهُمَّ عَلِّمْهُ الْكِتَابَ ‏\"‏‏.‏",
+   "url": "https://sunnah.com/bukhari:75",
+   "cross_check": {
+    "source": "fawazahmed0/hadith-api (ara-bukhari, Unlicense)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih al-Bukhari",
+   "number": 552,
+   "reference": "Sahih al-Bukhari 552",
+   "in_book_reference": "Book 9, Hadith 29",
+   "text": "حَدَّثَنَا عَبْدُ اللَّهِ بْنُ يُوسُفَ، قَالَ أَخْبَرَنَا مَالِكٌ، عَنْ نَافِعٍ، عَنِ ابْنِ عُمَرَ، أَنَّ رَسُولَ اللَّهِ صلى الله عليه وسلم قَالَ ‏\"‏ الَّذِي تَفُوتُهُ صَلاَةُ الْعَصْرِ كَأَنَّمَا وُتِرَ أَهْلَهُ وَمَالَهُ ‏\" ‏‏.‏",
+   "url": "https://sunnah.com/bukhari:552",
+   "cross_check": {
+    "source": "fawazahmed0/hadith-api (ara-bukhari, Unlicense)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih al-Bukhari",
+   "number": 1957,
+   "reference": "Sahih al-Bukhari 1957",
+   "in_book_reference": "Book 30, Hadith 64",
+   "text": "حَدَّثَنَا عَبْدُ اللَّهِ بْنُ يُوسُفَ، أَخْبَرَنَا مَالِكٌ، عَنْ أَبِي حَازِمٍ، عَنْ سَهْلِ بْنِ سَعْدٍ، أَنَّ رَسُولَ اللَّهِ صلى الله عليه وسلم قَالَ ‏\"‏ لاَ يَزَالُ النَّاسُ بِخَيْرٍ مَا عَجَّلُوا الْفِطْرَ ‏\"‏‏.‏",
+   "url": "https://sunnah.com/bukhari:1957",
+   "cross_check": {
+    "source": "fawazahmed0/hadith-api (ara-bukhari, Unlicense)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih al-Bukhari",
+   "number": 2457,
+   "reference": "Sahih al-Bukhari 2457",
+   "in_book_reference": "Book 46, Hadith 18",
+   "text": "حَدَّثَنَا أَبُو عَاصِمٍ، عَنِ ابْنِ جُرَيْجٍ، عَنِ ابْنِ أَبِي مُلَيْكَةَ، عَنْ عَائِشَةَ ـ رضى الله عنها ـ عَنِ النَّبِيِّ صلى الله عليه وسلم قَالَ ‏\"‏ إِنَّ أَبْغَضَ الرِّجَالِ إِلَى اللَّهِ الأَلَدُّ الْخَصِمُ ‏\"‏‏.‏",
+   "url": "https://sunnah.com/bukhari:2457",
+   "cross_check": {
+    "source": "fawazahmed0/hadith-api (ara-bukhari, Unlicense)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih al-Bukhari",
+   "number": 5398,
+   "reference": "Sahih al-Bukhari 5398",
+   "in_book_reference": null,
+   "text": "حَدَّثَنَا أَبُو نُعَيْمٍ، حَدَّثَنَا مِسْعَرٌ، عَنْ عَلِيِّ بْنِ الأَقْمَرِ، سَمِعْتُ أَبَا جُحَيْفَةَ، يَقُولُ قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم ‏\"‏ لاَ آكُلُ مُتَّكِئًا ‏\"‏‏.‏",
+   "url": "https://sunnah.com/bukhari:5398",
+   "cross_check": {
+    "source": "fawazahmed0/hadith-api (ara-bukhari, Unlicense)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih al-Bukhari",
+   "number": 5984,
+   "reference": "Sahih al-Bukhari 5984",
+   "in_book_reference": "Book 78, Hadith 15",
+   "text": "حَدَّثَنَا يَحْيَى بْنُ بُكَيْرٍ، حَدَّثَنَا اللَّيْثُ، عَنْ عُقَيْلٍ، عَنِ ابْنِ شِهَابٍ، أَنَّ مُحَمَّدَ بْنَ جُبَيْرِ بْنِ مُطْعِمٍ، قَالَ إِنَّ جُبَيْرَ بْنَ مُطْعِمٍ أَخْبَرَهُ أَنَّهُ، سَمِعَ النَّبِيَّ صلى الله عليه وسلم يَقُولُ ‏\"‏ لاَ يَدْخُلُ الْجَنَّةَ قَاطِعٌ ‏\"‏‏.‏",
+   "url": "https://sunnah.com/bukhari:5984",
+   "cross_check": {
+    "source": "fawazahmed0/hadith-api (ara-bukhari, Unlicense)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih al-Bukhari",
+   "number": 6021,
+   "reference": "Sahih al-Bukhari 6021",
+   "in_book_reference": "Book 78, Hadith 52",
+   "text": "حَدَّثَنَا عَلِيُّ بْنُ عَيَّاشٍ، حَدَّثَنَا أَبُو غَسَّانَ، قَالَ حَدَّثَنِي مُحَمَّدُ بْنُ الْمُنْكَدِرِ، عَنْ جَابِرِ بْنِ عَبْدِ اللَّهِ ـ رضى الله عنهما ـ عَنِ النَّبِيِّ صلى الله عليه وسلم قَالَ ‏\"‏ كُلُّ مَعْرُوفٍ صَدَقَةٌ ‏\"‏‏.‏",
+   "url": "https://sunnah.com/bukhari:6021",
+   "cross_check": {
+    "source": "fawazahmed0/hadith-api (ara-bukhari, Unlicense)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih al-Bukhari",
+   "number": 6125,
+   "reference": "Sahih al-Bukhari 6125",
+   "in_book_reference": "Book 78, Hadith 152",
+   "text": "حَدَّثَنَا آدَمُ، حَدَّثَنَا شُعْبَةُ، عَنْ أَبِي التَّيَّاحِ، قَالَ سَمِعْتُ أَنَسَ بْنَ مَالِكٍ ـ رضى الله عنه ـ قَالَ قَالَ النَّبِيُّ صلى الله عليه وسلم ‏\"‏ يَسِّرُوا وَلاَ تُعَسِّرُوا، وَسَكِّنُوا وَلاَ تُنَفِّرُوا ‏\"‏‏.‏",
+   "url": "https://sunnah.com/bukhari:6125",
+   "cross_check": {
+    "source": "fawazahmed0/hadith-api (ara-bukhari, Unlicense)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih al-Bukhari",
+   "number": 6293,
+   "reference": "Sahih al-Bukhari 6293",
+   "in_book_reference": null,
+   "text": "حَدَّثَنَا أَبُو نُعَيْمٍ، حَدَّثَنَا ابْنُ عُيَيْنَةَ، عَنِ الزُّهْرِيِّ، عَنْ سَالِمٍ، عَنْ أَبِيهِ، عَنِ النَّبِيِّ صلى الله عليه وسلم قَالَ ‏{‏ لاَ تَتْرُكُوا النَّارَ فِي بُيُوتِكُمْ حِينَ تَنَامُونَ‏}‏‏.‏",
+   "url": "https://sunnah.com/bukhari:6293",
+   "cross_check": {
+    "source": "fawazahmed0/hadith-api (ara-bukhari, Unlicense)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih Muslim",
+   "number": 3,
+   "reference": "Sahih Muslim 3",
+   "in_book_reference": null,
+   "text": "وَحَدَّثَنَا مُحَمَّدُ بْنُ عُبَيْدٍ الْغُبَرِيُّ، حَدَّثَنَا أَبُو عَوَانَةَ، عَنْ أَبِي حَصِينٍ، عَنْ أَبِي صَالِحٍ، عَنْ أَبِي هُرَيْرَةَ، قَالَ قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم ‏\"‏ مَنْ كَذَبَ عَلَىَّ مُتَعَمِّدًا فَلْيَتَبَوَّأْ مَقْعَدَهُ مِنَ النَّارِ ‏\"‏ ‏.‏",
+   "url": "https://sunnah.com/muslim:3",
+   "cross_check": {
+    "source": "AhmedBaset/hadith-json (muslim)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih Muslim",
+   "number": 41,
+   "reference": "Sahih Muslim 41",
+   "in_book_reference": null,
+   "text": "حَدَّثَنَا حَسَنٌ الْحُلْوَانِيُّ، وَعَبْدُ بْنُ حُمَيْدٍ، جَمِيعًا عَنْ أَبِي عَاصِمٍ، - قَالَ عَبْدٌ أَنْبَأَنَا أَبُو عَاصِمٍ، - عَنِ ابْنِ جُرَيْجٍ، أَنَّهُ سَمِعَ أَبَا الزُّبَيْرِ، يَقُولُ سَمِعْتُ جَابِرًا، يَقُولُ سَمِعْتُ النَّبِيَّ صلى الله عليه وسلم يَقُولُ ‏\"‏ الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ ‏\"‏ ‏.‏",
+   "url": "https://sunnah.com/muslim:41",
+   "cross_check": {
+    "source": "AhmedBaset/hadith-json (muslim)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih Muslim",
+   "number": 45,
+   "reference": "Sahih Muslim 45",
+   "in_book_reference": null,
+   "text": "حَدَّثَنَا مُحَمَّدُ بْنُ الْمُثَنَّى، وَابْنُ، بَشَّارٍ قَالاَ حَدَّثَنَا مُحَمَّدُ بْنُ جَعْفَرٍ، حَدَّثَنَا شُعْبَةُ، قَالَ سَمِعْتُ قَتَادَةَ، يُحَدِّثُ عَنْ أَنَسِ بْنِ مَالِكٍ، عَنِ النَّبِيِّ صلى الله عليه وسلم قَالَ ‏\"‏ لاَ يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ - أَوْ قَالَ لِجَارِهِ - مَا يُحِبُّ لِنَفْسِهِ ‏\"‏ ‏.‏",
+   "url": "https://sunnah.com/muslim:45",
+   "cross_check": {
+    "source": "AhmedBaset/hadith-json (muslim)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih Muslim",
+   "number": 55,
+   "reference": "Sahih Muslim 55",
+   "in_book_reference": null,
+   "text": "حَدَّثَنَا مُحَمَّدُ بْنُ عَبَّادٍ الْمَكِّيُّ، حَدَّثَنَا سُفْيَانُ، قَالَ قُلْتُ لِسُهَيْلٍ إِنَّ عَمْرًا حَدَّثَنَا عَنِ الْقَعْقَاعِ، عَنْ أَبِيكَ، قَالَ وَرَجَوْتُ أَنْ يُسْقِطَ، عَنِّي رَجُلاً قَالَ فَقَالَ سَمِعْتُهُ مِنَ الَّذِي سَمِعَهُ مِنْهُ أَبِي كَانَ صَدِيقًا لَهُ بِالشَّامِ ثُمَّ حَدَّثَنَا سُفْيَانُ عَنْ سُهَيْلٍ عَنْ عَطَاءِ بْنِ يَزِيدَ عَنْ تَمِيمٍ الدَّارِيِّ أَنَّ النَّبِيَّ صلى الله عليه وسلم قَالَ ‏\"‏ الدِّينُ النَّصِيحَةُ ‏\"‏ قُلْنَا لِمَنْ قَالَ ‏\"‏ لِلَّهِ وَلِكِتَابِهِ وَلِرَسُولِهِ وَلأَئِمَّةِ الْمُسْلِمِينَ وَعَامَّتِهِمْ ‏\" ‏ ‏.‏",
+   "url": "https://sunnah.com/muslim:55",
+   "cross_check": {
+    "source": "AhmedBaset/hadith-json (muslim)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih Muslim",
+   "number": 101,
+   "reference": "Sahih Muslim 101",
+   "in_book_reference": null,
+   "text": "حَدَّثَنَا قُتَيْبَةُ بْنُ سَعِيدٍ، حَدَّثَنَا يَعْقُوبُ، - وَهُوَ ابْنُ عَبْدِ الرَّحْمَنِ الْقَارِيُّ ح وَحَدَّثَنَا أَبُو الأَحْوَصِ، مُحَمَّدُ بْنُ حَيَّانَ حَدَّثَنَا ابْنُ أَبِي حَازِمٍ، كِلاَهُمَا عَنْ سُهَيْلِ بْنِ أَبِي صَالِحٍ، عَنْ أَبِيهِ، عَنْ أَبِي هُرَيْرَةَ، أَنَّ رَسُولَ اللَّهِ صلى الله عليه وسلم قَالَ ‏\"‏ مَنْ حَمَلَ عَلَيْنَا السِّلاَحَ فَلَيْسَ مِنَّا وَمَنْ غَشَّنَا فَلَيْسَ مِنَّا ‏\"‏ ‏.‏",
+   "url": "https://sunnah.com/muslim:101",
+   "cross_check": {
+    "source": "AhmedBaset/hadith-json (muslim)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih Muslim",
+   "number": 223,
+   "reference": "Sahih Muslim 223",
+   "in_book_reference": "Book 2, Hadith 1",
+   "text": "حَدَّثَنَا إِسْحَاقُ بْنُ مَنْصُورٍ، حَدَّثَنَا حَبَّانُ بْنُ هِلاَلٍ، حَدَّثَنَا أَبَانٌ، حَدَّثَنَا يَحْيَى، أَنَّ زَيْدًا، حَدَّثَهُ أَنَّ أَبَا سَلاَّمٍ حَدَّثَهُ عَنْ أَبِي مَالِكٍ الأَشْعَرِيِّ، قَالَ قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم ‏\"‏ الطُّهُورُ شَطْرُ الإِيمَانِ وَالْحَمْدُ لِلَّهِ تَمْلأُ الْمِيزَانَ ‏.‏ وَسُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ تَمْلآنِ - أَوْ تَمْلأُ - مَا بَيْنَ السَّمَوَاتِ وَالأَرْضِ وَالصَّلاَةُ نُورٌ وَالصَّدَقَةُ بُرْهَانٌ وَالصَّبْرُ ضِيَاءٌ وَالْقُرْآنُ حُجَّةٌ لَكَ أَوْ عَلَيْكَ كُلُّ النَّاسِ يَغْدُو فَبَائِعٌ نَفْسَهُ فَمُعْتِقُهَا أَوْ مُوبِقُهَا ‏\"‏ ‏.‏",
+   "url": "https://sunnah.com/muslim:223",
+   "cross_check": {
+    "source": "AhmedBaset/hadith-json (muslim)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih Muslim",
+   "number": 926,
+   "reference": "Sahih Muslim 926",
+   "in_book_reference": null,
+   "text": "حَدَّثَنَا مُحَمَّدُ بْنُ بَشَّارٍ الْعَبْدِيُّ، حَدَّثَنَا مُحَمَّدٌ، - يَعْنِي ابْنَ جَعْفَرٍ - حَدَّثَنَا شُعْبَةُ، عَنْ ثَابِتٍ، قَالَ سَمِعْتُ أَنَسَ بْنَ مَالِكٍ، يَقُولُ قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم ‏\"‏ الصَّبْرُ عِنْدَ الصَّدْمَةِ الأُولَى ‏\"‏ ‏.‏",
+   "url": "https://sunnah.com/muslim:926",
+   "cross_check": {
+    "source": "AhmedBaset/hadith-json (muslim)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih Muslim",
+   "number": 2311,
+   "reference": "Sahih Muslim 2311",
+   "in_book_reference": null,
+   "text": "حَدَّثَنَا أَبُو بَكْرِ بْنُ أَبِي شَيْبَةَ، وَعَمْرٌو النَّاقِدُ، قَالاَ حَدَّثَنَا سُفْيَانُ بْنُ عُيَيْنَةَ، عَنِ ابْنِ الْمُنْكَدِرِ، سَمِعَ جَابِرَ بْنَ عَبْدِ اللَّهِ، قَالَ مَا سُئِلَ رَسُولُ اللَّهِ صلى الله عليه وسلم شَيْئًا قَطُّ فَقَالَ لاَ ‏ .‏",
+   "url": "https://sunnah.com/muslim:2311",
+   "cross_check": {
+    "source": "AhmedBaset/hadith-json (muslim)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih Muslim",
+   "number": 2319,
+   "reference": "Sahih Muslim 2319",
+   "in_book_reference": null,
+   "text": "حَدَّثَنَا زُهَيْرُ بْنُ حَرْبٍ، وَإِسْحَاقُ بْنُ إِبْرَاهِيمَ، كِلاَهُمَا عَنْ جَرِيرٍ، ح وَحَدَّثَنَا إِسْحَاقُ، بْنُ إِبْرَاهِيمَ وَعَلِيُّ بْنُ خَشْرَمٍ قَالاَ أَخْبَرَنَا عِيسَى بْنُ يُونُسَ، ح وَحَدَّثَنَا أَبُو كُرَيْبٍ، مُحَمَّدُ بْنُ الْعَلاَءِ حَدَّثَنَا أَبُو مُعَاوِيَةَ، ح وَحَدَّثَنَا أَبُو سَعِيدٍ الأَشَجُّ، حَدَّثَنَا حَفْصٌ، - يَعْنِي ابْنَ غِيَاثٍ - كُلُّهُمْ عَنِ الأَعْمَشِ، عَنْ زَيْدِ بْنِ وَهْبٍ، وَأَبِي، ظِبْيَانَ عَنْ جَرِيرِ بْنِ عَبْدِ اللَّهِ، قَالَ قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم ‏\"‏ مَنْ لاَ يَرْحَمِ النَّاسَ لاَ يَرْحَمْهُ اللَّهُ عَزَّ وَجَلَّ ‏\" ‏ ‏.‏",
+   "url": "https://sunnah.com/muslim:2319",
+   "cross_check": {
+    "source": "AhmedBaset/hadith-json (muslim)",
+    "matched": true
+   }
+  },
+  {
+   "collection": "Sahih Muslim",
+   "number": 2699,
+   "reference": "Sahih Muslim 2699",
+   "in_book_reference": null,
+   "text": "حَدَّثَنَا يَحْيَى بْنُ يَحْيَى التَّمِيمِيُّ، وَأَبُو بَكْرِ بْنُ أَبِي شَيْبَةَ وَمُحَمَّدُ بْنُ الْعَلاَءِ الْهَمْدَانِيُّ - وَاللَّفْظُ لِيَحْيَى - قَالَ يَحْيَى أَخْبَرَنَا وَقَالَ الآخَرَانِ، حَدَّثَنَا أَبُو مُعَاوِيَةَ، عَنِ الأَعْمَشِ، عَنْ أَبِي صَالِحٍ، عَنْ أَبِي هُرَيْرَةَ، قَالَ قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم ‏\"‏ مَنْ نَفَّسَ عَنْ مُؤْمِنٍ كُرْبَةً مِنْ كُرَبِ الدُّنْيَا نَفَّسَ اللَّهُ عَنْهُ كُرْبَةً مِنْ كُرَبِ يَوْمِ الْقِيَامَةِ وَمَنْ يَسَّرَ عَلَى مُعْسِرٍ يَسَّرَ اللَّهُ عَلَيْهِ فِي الدُّنْيَا وَالآخِرَةِ وَمَنْ سَتَرَ مُسْلِمًا سَتَرَهُ اللَّهُ فِي الدُّنْيَا وَالآخِرَةِ وَاللَّهُ فِي عَوْنِ الْعَبْدِ مَا كَانَ الْعَبْدُ فِي عَوْنِ أَخِيهِ وَمَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ وَمَا اجْتَمَعَ قَوْمٌ فِي بَيْتٍ مِنْ بُيُوتِ اللَّهِ يَتْلُونَ كِتَابَ اللَّهِ وَيَتَدَارَسُونَهُ بَيْنَهُمْ إِلاَّ نَزَلَتْ عَلَيْهِمُ السَّكِينَةُ وَغَشِيَتْهُمُ الرَّحْمَةُ وَحَفَّتْهُمُ الْمَلاَئِكَةُ وَذَكَرَهُمُ اللَّهُ فِيمَنْ عِنْدَهُ وَمَنْ بَطَّأَ بِهِ عَمَلُهُ لَمْ يُسْرِعْ بِهِ نَسَبُهُ ‏\" ‏ ‏.‏",
+   "url": "https://sunnah.com/muslim:2699",
+   "cross_check": {
+    "source": "AhmedBaset/hadith-json (muslim)",
+    "matched": true
+   }
+  }
+ ]
+}

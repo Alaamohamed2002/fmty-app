@@ -36,7 +36,7 @@
     <section class="panel" id="panel-quran" role="tabpanel">
       <div class="card">
         <p class="lbl"><span data-lang="ar">السور</span><span data-lang="en" hidden>Surahs</span>
-          <em>{{ source.surahs }} سورة · {{ source.ayahs }} آية</em></p>
+          <em><span data-lang="ar">{{ source.surahs }} سورة · {{ source.ayahs }} آية</span><span data-lang="en" hidden>{{ source.surahs }} surahs · {{ source.ayahs }} ayahs</span></em></p>
         <label class="field"><span data-lang="ar">دوّري على سورة</span><span data-lang="en" hidden>Find a surah</span>
           <input class="range" type="search" id="surah-search" placeholder="اسم السورة أو رقمها" autocomplete="off"></label>
         <div class="surah-list" id="surah-list"></div>
@@ -46,31 +46,75 @@
         <div class="ayahs" id="ayahs"></div>
         <button class="alt" type="button" id="close-surah"><span data-lang="ar">اقفلي السورة</span><span data-lang="en" hidden>Close the surah</span></button>
       </div>
-      <p class="hint note">النص جاي من {{ source.provider }} ({{ source.edition }})، محفوظ جوه التطبيق ومش بيتحمّل من النت.</p>
+      <p class="hint note"><span data-lang="ar">نص القرآن من <a href="https://tanzil.net" target="_blank" rel="noopener noreferrer">مشروع تنزيل — tanzil.net</a> (النسخة العثمانية، عن طريق {{ source.provider }})، محفوظ جوه التطبيق ومش بيتحمّل من النت.</span><span data-lang="en" hidden>The Quran text is from the <a href="https://tanzil.net" target="_blank" rel="noopener noreferrer">Tanzil Project — tanzil.net</a> (the Uthmani edition, via {{ source.provider }}), bundled in the app and never fetched from the internet.</span></p>
     </section>
 
     <section class="panel" id="panel-adhkar" role="tabpanel" hidden>
-      <div class="card empty-card">
-        <p class="lbl"><span data-lang="ar">أذكار</span><span data-lang="en" hidden>Adhkar</span></p>
-        <p dir="auto">ملف الأذكار بيتجهز لوحده، ولما يخلص هتلاقيه هنا جوه التطبيق من غير نت.</p>
+      {% for chapter in adhkar_chapters %}
+      <div class="card">
+        <p class="lbl"><b dir="auto">{{ chapter.title }}</b><em>{{ chapter.count_ar }}</em></p>
+        <div class="adhkar-list">
+          {% for item in chapter.items %}
+          <article class="dhikr">
+            <p class="dhikr-text" dir="auto">{{ item.text }}</p>
+            <div class="dhikr-meta">
+              {% if item.repeats %}<span class="chip-note">التكرار: {{ item.repeats_ar }}</span>{% endif %}
+              {% for note in item.footnotes %}<span class="dhikr-note" dir="auto">{{ note }}</span>{% endfor %}
+            </div>
+          </article>
+          {% endfor %}
+        </div>
       </div>
+      {% endfor %}
+      <p class="hint note"><span data-lang="ar">النص من {{ adhkar_source.book }} — <a href="{{ adhkar_source.source }}" target="_blank" rel="noopener noreferrer">المصدر على المكتبة الشاملة</a>. محفوظ جوه التطبيق، مش بيتحمّل من النت.</span><span data-lang="en" hidden>The text is from the printed edition of Hisn al-Muslim — <a href="{{ adhkar_source.source }}" target="_blank" rel="noopener noreferrer">the source on Shamela</a>. Bundled in the app, never fetched from the internet.</span></p>
     </section>
 
     <section class="panel" id="panel-seerah" role="tabpanel" hidden>
-      <div class="card empty-card">
-        <p class="lbl"><span data-lang="ar">سيرة</span><span data-lang="en" hidden>Seerah</span></p>
-        <p dir="auto">السيرة مستنية اللينك اللي هتبعتهولنا، وأول ما يوصل هيتحط هنا.</p>
+      <div class="card">
+        <p class="lbl"><span data-lang="ar">أحاديث قصيرة</span><span data-lang="en" hidden>Short hadith</span><em><span data-lang="ar">{{ hadith_count_ar }}</span><span data-lang="en" hidden>{{ hadith|length }}</span></em></p>
+        <p class="hint note"><span data-lang="ar">من صحيح البخاري وصحيح مسلم، وكل حديث متطابق مع صفحته على sunnah.com.</span><span data-lang="en" hidden>From Sahih al-Bukhari and Sahih Muslim; every hadith matches its own page on sunnah.com.</span></p>
+        <div class="adhkar-list">
+          {% for item in hadith %}
+          <article class="dhikr">
+            <p class="dhikr-text" dir="auto">{{ item.text }}</p>
+            <div class="dhikr-meta">
+              <span class="chip-note" dir="auto">{{ item.reference }}</span>
+              {% if item.url %}<a class="dhikr-src" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">sunnah.com</a>{% endif %}
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="card">
+        <p class="lbl"><span data-lang="ar">حكايات من السيرة</span><span data-lang="en" hidden>Stories from the seerah</span>{% if seerah_stories %}<em>{{ seerah_stories|length }}</em>{% endif %}</p>
+        <p class="hint note"><span data-lang="ar">مرتّبة بالترتيب الزمني، وكل حكاية معاها مصدرها.</span><span data-lang="en" hidden>In chronological order, and every story carries the book it came from.</span></p>
+        {% if seerah_stories %}
+        <div class="stories">
+          {% for story in seerah_stories %}
+          <article class="story">
+            <h3 dir="auto">{{ story.title }}</h3>
+            {% if story.when %}<p class="story-when" dir="auto">{{ story.when }}</p>{% endif %}
+            <p dir="auto">{{ story.text }}</p>
+            <small dir="auto">{% if story.url %}<a href="{{ story.url }}" target="_blank" rel="noopener noreferrer">{{ story.source }}</a>{% else %}{{ story.source }}{% endif %}{% if story.volume %} · ج {{ story.volume_ar }}{% endif %}{% if story.page %} · ص {{ story.page_ar }}{% endif %}</small>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="story-empty">
+          <p dir="auto"><span data-lang="ar">الحكايات بتتجمّع من كتب موثوقة دلوقتي، وأول ما تتأكد هتنزل هنا واحدة ورا التانية.</span><span data-lang="en" hidden>The stories are being gathered from verified books now; each one lands here as soon as it is checked.</span></p>
+        </div>
+        {% endif %}
       </div>
     </section>
 
     <section class="panel" id="panel-break" role="tabpanel" hidden>
       <div class="card">
         <p class="lbl"><span data-lang="ar">خدلك بريك</span><span data-lang="en" hidden>Take a break</span></p>
-        <p class="hint note">احفظي لينك بودكاست أو فيديو، وتلاقيه هنا وقت ما تحبي.</p>
+        <p class="hint note"><span data-lang="ar">احفظي لينك بودكاست أو فيديو، وتلاقيه هنا وقت ما تحبي.</span><span data-lang="en" hidden>Save a podcast or video link and find it here whenever you like.</span></p>
         <div class="curated">
           {% for item in curated %}
           <a class="break-item curated-item" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">
-            <span><b dir="auto">{{ item.label }}</b><small dir="auto">{{ item.note }}</small></span>
+            <span><b dir="auto">{{ item.label }}</b><small dir="auto"><span data-lang="ar">{{ item.note }}</span><span data-lang="en" hidden>{{ item.note_en|default:item.note }}</span></small></span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
           </a>
           {% endfor %}

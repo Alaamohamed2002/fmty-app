@@ -4,6 +4,7 @@ The form works without an account, because someone who cannot sign in is exactly
 person whose feedback matters. If she is signed in, the row is tied to her account; the
 name field stays optional either way.
 """
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -45,3 +46,17 @@ def page(request):
         "feedback/feedback.html",
         {"sent": sent, "error": error, "values": values, "max_message": MAX_MESSAGE, "today": timezone.localdate()},
     )
+
+
+def _can_read(user):
+    """Other people's words are not for every account: only staff may read the inbox."""
+    return bool(user.is_authenticated and user.is_staff)
+
+
+@login_required
+@user_passes_test(_can_read)
+@never_cache
+def inbox(request):
+    """Read-only: what people sent, newest first, with nothing to edit."""
+    rows = Feedback.objects.all()[:200]
+    return render(request, "feedback/inbox.html", {"rows": rows})

@@ -39,7 +39,11 @@
       faces[k].setAttribute('aria-hidden', on ? 'false' : 'true');
       if (on) faces[k].removeAttribute('inert'); else faces[k].setAttribute('inert', '');
     });
-    document.title = 'FMTY — ' + (mode === 'login' ? 'دخول' : 'تسجيل');
+    // The title follows the language the page is in, not the face it is showing.
+    var en = document.documentElement.lang === 'en';
+    document.title = 'FMTY — ' + (mode === 'login'
+      ? (en ? 'Sign in' : 'دخول')
+      : (en ? 'Create an account' : 'تسجيل'));
     if (push && urls[mode] && history.replaceState) history.replaceState(null, '', urls[mode]);
     fit();
     setTimeout(function () {

@@ -98,3 +98,23 @@
 /* The browser's own rule for the hidden attribute loses to the display rules above,
    so say it here as well: a tab that is not chosen must not show. */
 [hidden]{display:none !important}
+
+/* أذكار and hadith lists */
+.adhkar-list{display:grid;gap:10px;margin-top:8px}
+.dhikr{border:1px solid var(--line);border-radius:13px;background:var(--fill);padding:11px 13px}
+.dhikr-text{margin:0;font-size:16px;line-height:2.15;color:var(--txt);white-space:pre-wrap;word-break:break-word}
+.dhikr-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:9px}
+.dhikr-note{font-size:11px;line-height:1.85;color:var(--muted);flex-basis:100%}
+.dhikr-src{font-size:11px;font-weight:750;color:var(--lt);text-decoration:none;border-bottom:1px solid var(--line)}
+
+/* seerah stories: title, a few lines, then the book it came from */
+.stories{display:grid;gap:10px;margin-top:8px}
+.story{border:1px solid var(--line);border-radius:13px;background:var(--fill);padding:11px 13px}
+.story h3{margin:0 0 6px;font-size:14.5px;font-weight:800;color:var(--txt)}
+.story p{margin:0;font-size:14px;line-height:1.95;color:var(--txt);white-space:pre-wrap}
+.story small{display:block;margin-top:8px;font-size:11px;color:var(--muted)}
+.story small a{color:var(--lt);text-decoration:none;border-bottom:1px solid var(--line)}
+.story-empty{border:1px dashed var(--line);border-radius:13px;padding:12px 13px;margin-top:8px}
+.story-empty p{margin:0;font-size:12.5px;line-height:1.9;color:var(--muted)}
+
+.story-when{margin:0 0 5px;font-size:11.5px;font-weight:750;color:var(--lt)}

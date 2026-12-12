@@ -27,6 +27,10 @@
     <h1><span data-lang="ar">قولي لنا إيه اللي ناقص أو مش مظبوط.</span><span data-lang="en" hidden>Tell us what is missing or what feels off.</span></h1>
     <p class="sub"><span data-lang="ar">رأيك بيوصلنا زي ما هو، وبيتحفظ عندنا عشان نرجع له.</span><span data-lang="en" hidden>Your words reach us as they are and are kept so we can come back to them.</span></p>
 
+    {% if user.is_staff %}
+    <p class="hint note"><a href="{% url 'feedback_inbox' %}">شوفي الآراء اللي وصلت →</a></p>
+    {% endif %}
+
     {% if sent %}
     <div class="card ok-card" role="status">
       <p class="lbl"><span data-lang="ar">وصلنا ✓</span><span data-lang="en" hidden>Got it ✓</span></p>

@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from . import games, quran
+from . import adhkar, games, quran, seerah
 
 # Links we put there ourselves, so they are one tap away even before she saves anything.
 # Alaa sent the first one for the seerah; more can be added to this list as they come.
@@ -22,6 +22,7 @@ CURATED_BREAK_LINKS = [
         "label": "د. هشام عصمت",
         "url": "https://www.facebook.com/profile.php?id=61579383663293",
         "note": "صفحة د. هشام عصمت على فيسبوك — السيرة",
+        "note_en": "Dr Hesham Esmat's Facebook page — the seerah",
     },
 ]
 from .models import BreakLink, PlayDay, streak_for
@@ -51,6 +52,13 @@ def page(request):
             "surahs": quran.surah_list(),
             "source": quran.source(),
             "curated": CURATED_BREAK_LINKS,
+            "adhkar_chapters": adhkar.chapters(),
+            "adhkar_source": adhkar.adhkar_source(),
+            "hadith": adhkar.hadith_list(),
+            "hadith_count_ar": adhkar.arabic_number(len(adhkar.hadith_list())),
+            "hadith_source": adhkar.hadith_source(),
+            "seerah_stories": seerah.stories(),
+            "seerah_meta": seerah.meta(),
         },
     )
 

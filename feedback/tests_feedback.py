@@ -79,3 +79,50 @@ class FeedbackAdminTests(TestCase):
         detail = self.client.get(reverse("admin:feedback_feedback_change", args=[Feedback.objects.get().id]))
         self.assertEqual(detail.status_code, 200)
         self.assertContains(detail, "المصحف جميل")
+
+
+class InboxTests(TestCase):
+    """The read-only inbox: signed in, staff only, newest first, nothing to edit."""
+
+    def setUp(self):
+        self.boss = User.objects.create_user(
+            email="boss@example.com", password="Fmty-2026-strong", name="بوس", is_staff=True
+        )
+        self.plain = User.objects.create_user(
+            email="plain@example.com", password="Fmty-2026-strong", name="عادي"
+        )
+
+    def test_a_signed_out_visitor_is_sent_to_sign_in(self):
+        response = self.client.get(reverse("feedback_inbox"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response["Location"])
+
+    def test_a_signed_in_person_who_is_not_staff_cannot_read_other_peoples_words(self):
+        self.client.force_login(self.plain)
+        response = self.client.get(reverse("feedback_inbox"))
+        self.assertIn(response.status_code, (302, 403))
+
+    def test_staff_read_it_newest_first_with_every_field(self):
+        Feedback.objects.create(name="لولو", message="الأول", page="المصحف")
+        Feedback.objects.create(name="", message="التاني", page="خطة اليوم")
+        self.client.force_login(self.boss)
+        response = self.client.get(reverse("feedback_inbox"))
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode()
+        self.assertIn("لولو", body)
+        self.assertIn("المصحف", body)
+        self.assertIn("بدون اسم", body)
+        self.assertLess(body.index("التاني"), body.index("الأول"))
+
+    def test_there_is_nothing_to_edit_on_the_page(self):
+        Feedback.objects.create(message="حاجة")
+        self.client.force_login(self.boss)
+        body = self.client.get(reverse("feedback_inbox")).content.decode()
+        self.assertNotIn("<form", body)
+        self.assertNotIn("<textarea", body)
+
+    def test_the_form_page_points_staff_at_the_inbox(self):
+        self.client.force_login(self.boss)
+        self.assertContains(self.client.get(reverse("feedback_page")), reverse("feedback_inbox"))
+        self.client.force_login(self.plain)
+        self.assertNotContains(self.client.get(reverse("feedback_page")), reverse("feedback_inbox"))

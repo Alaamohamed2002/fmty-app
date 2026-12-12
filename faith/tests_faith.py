@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from . import games, quran
+from . import adhkar, games, quran, seerah
 from .models import BreakLink, PlayDay, streak_for
 
 User = get_user_model()
@@ -196,3 +196,143 @@ class StreakTests(TestCase):
         response = self.post("games_daily_finish", {"answers": answers})
         self.assertEqual(response.status_code, 400)
         self.assertFalse(PlayDay.objects.filter(owner=self.user).exists())
+
+
+class AdhkarTests(TestCase):
+    """The adhkar come from the bundled book text, and a repeat count only when it is said."""
+
+    def test_the_three_chapters_and_their_counts(self):
+        chapters = adhkar.chapters()
+        self.assertEqual(len(chapters), 3)
+        self.assertEqual([len(c["items"]) for c in chapters], [8, 24, 13])
+        self.assertEqual(sum(len(c["items"]) for c in chapters), 45)
+
+    def test_every_item_has_text_and_a_reference(self):
+        for chapter in adhkar.chapters():
+            for item in chapter["items"]:
+                self.assertTrue(item["text"].strip())
+                self.assertTrue(item["footnotes"])
+                self.assertTrue(item["url"].startswith("https://shamela.ws/"))
+
+    def test_a_repeat_count_is_read_from_the_text(self):
+        items = {item["number"]: item for chapter in adhkar.chapters() for item in chapter["items"]}
+        self.assertEqual(items[66]["repeats"], 3)     # أستغفر الله (ثلاثاً)
+        self.assertEqual(items[80]["repeats"], 4)     # أربع مرات
+        self.assertEqual(items[83]["repeats"], 7)     # سبع مرات
+        self.assertEqual(items[72]["repeats"], 10)    # عشر مرات
+        self.assertEqual(items[96]["repeats"], 100)   # مائة مرة في اليوم
+
+    def test_thirty_three_is_not_read_as_three(self):
+        items = {item["number"]: item for chapter in adhkar.chapters() for item in chapter["items"]}
+        self.assertEqual(items[69]["repeats"], 33)   # (ثلاثاً وثلاثين)
+
+    def test_a_choice_of_two_counts_shows_none(self):
+        items = {item["number"]: item for chapter in adhkar.chapters() for item in chapter["items"]}
+        self.assertIsNone(items[92]["repeats"])      # عشر مرات، أو مرة واحدة
+        self.assertIsNone(items[106]["repeats"])     # 33 and 34 in the same dhikr
+
+    def test_a_dhikr_that_says_no_count_shows_none(self):
+        items = {item["number"]: item for chapter in adhkar.chapters() for item in chapter["items"]}
+        self.assertIsNone(items[68]["repeats"])
+
+    def test_the_hadith_list(self):
+        rows = adhkar.hadith_list()
+        self.assertEqual(len(rows), 20)
+        self.assertEqual(len({row["collection"] for row in rows}), 2)
+        for row in rows:
+            self.assertTrue(row["text"].strip())
+            self.assertTrue(row["url"].startswith("https://sunnah.com/"))
+
+
+class AdhkarPageTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="adhkar@example.com", password=PASSWORD, name="ذكر")
+        self.client.force_login(self.user)
+
+    def test_the_adhkar_tab_has_the_text_and_its_reference(self):
+        body = self.client.get(reverse("faith_page")).content.decode()
+        self.assertIn("أذكار الصباح والمساء", body)
+        self.assertIn("أذكار النوم", body)
+        self.assertIn("المكتبة الشاملة", body)
+        self.assertIn("التكرار:", body)
+
+    def test_the_seerah_tab_lists_the_hadith(self):
+        body = self.client.get(reverse("faith_page")).content.decode()
+        self.assertIn("أحاديث قصيرة", body)
+        self.assertIn("Sahih al-Bukhari", body)
+        self.assertIn("sunnah.com", body)
+
+    def test_the_quran_text_carries_its_attribution_where_it_is_shown(self):
+        faith = self.client.get(reverse("faith_page")).content.decode()
+        self.assertIn("tanzil.net", faith)
+        games_page = self.client.get(reverse("games_page")).content.decode()
+        self.assertIn("tanzil.net", games_page)
+
+
+class SeerahTests(TestCase):
+    """The seerah list is built and waits for verified content; it never invents a story."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(email="seerah@example.com", password=PASSWORD, name="سيرة")
+        self.client.force_login(self.user)
+
+    def test_the_twenty_entries_are_there_in_order(self):
+        rows = seerah.stories()
+        self.assertEqual(len(rows), 20)
+        self.assertEqual(rows[0]["order"], 1)
+        self.assertEqual(rows[-1]["title"], "حجة الوداع")
+        for row in rows:
+            self.assertTrue(row["title"] and row["text"] and row["when"])
+            self.assertEqual(row["source"], "السيرة النبوية لابن هشام")
+            self.assertTrue(row["page"])
+            self.assertTrue(row["url"].startswith("https://shamela.ws/"))
+
+    def test_the_page_shows_the_stories_with_their_source_line(self):
+        body = self.client.get(reverse("faith_page")).content.decode()
+        self.assertIn("حكايات من السيرة", body)
+        self.assertIn("مولد النبي", body)
+        self.assertIn("حجة الوداع", body)
+        self.assertIn("السيرة النبوية لابن هشام", body)
+        self.assertIn("أحاديث قصيرة", body)
+
+    def test_an_entry_without_its_book_is_not_shown(self):
+        fake = {"events": [
+            {"order": 1, "title_ar": "عنوان للتجربة", "text_ar": "نص للتجربة", "when_ar": "سنة", "source": {"work": ""}},
+            {"order": 2, "title_ar": "عنوان تاني للتجربة", "text_ar": "نص تاني", "when_ar": "سنة",
+             "source": {"work": "كتاب للتجربة", "volume": 1, "page": 9}},
+        ]}
+        import unittest.mock as mock
+        with mock.patch.object(seerah, "load", return_value=fake):
+            rows = seerah.stories()
+        self.assertEqual([row["title"] for row in rows], ["عنوان تاني للتجربة"])
+
+    def test_the_source_of_the_content_is_written_down(self):
+        meta = seerah.meta()
+        self.assertEqual(meta["entries"], 20)
+        self.assertEqual(meta["source_work"], "السيرة النبوية لابن هشام")
+
+
+class AdhkarPageTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="adhkar@example.com", password=PASSWORD, name="ذكر")
+        self.client.force_login(self.user)
+
+    def test_the_adhkar_tab_has_the_text_and_its_reference(self):
+        body = self.client.get(reverse("faith_page")).content.decode()
+        self.assertIn("أذكار الصباح والمساء", body)
+        self.assertIn("أذكار النوم", body)
+        self.assertIn("المكتبة الشاملة", body)
+        self.assertIn("التكرار:", body)
+
+    def test_the_seerah_tab_lists_the_hadith(self):
+        body = self.client.get(reverse("faith_page")).content.decode()
+        self.assertIn("أحاديث قصيرة", body)
+        self.assertIn("Sahih al-Bukhari", body)
+        self.assertIn("sunnah.com", body)
+
+    def test_the_quran_text_carries_its_attribution_where_it_is_shown(self):
+        faith = self.client.get(reverse("faith_page")).content.decode()
+        self.assertIn("tanzil.net", faith)
+        games_page = self.client.get(reverse("games_page")).content.decode()
+        self.assertIn("tanzil.net", games_page)
+
