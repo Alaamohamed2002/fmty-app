@@ -4,7 +4,7 @@ Separate repository for the Django version of FMTY. The public demo on GitHub Pa
 (`Alaamohamed2002/fmty`) stays as it is; this project is the real application and is
 not deployed anywhere yet.
 
-Six milestones are in the repo so far.
+Seven milestones are in the repo so far.
 
 1. **Accounts.** The landing page, login and registration talk to a database. An
    account is a real row in the `accounts_user` table, the password is stored hashed
@@ -23,7 +23,11 @@ Six milestones are in the repo so far.
    text, then ask questions that are answered from that lesson only. The lesson and the
    question go to Google's Gemini API; the key stays on the server.
 
-Five of the eight tool cards, the contact form and deployment are not built.
+7. **خطة المذاكرة (the study roadmap).** The student types a field and gets the ordered
+   path, with a free source and a small project for every step. The content is one data
+   file, so adding a track is a data change.
+
+Four of the eight tool cards, the contact form and deployment are not built.
 
 ## What is real, and what is still a placeholder
 
@@ -49,9 +53,9 @@ Real:
 
 Still placeholder or missing (unchanged from the demo, tracked before release):
 
-- Five of the eight tool cards on the landing («خطة المذاكرة», «خطة اليوم», «ترتيب
-  المهام», «رسائل دينية لطيفة», «حاجة تسلّي») still point at `#features` and now carry a
-  «قريبًا» badge so they do not look like working buttons.
+- Four of the eight tool cards on the landing («خطة اليوم», «ترتيب المهام», «رسائل دينية
+  لطيفة», «حاجة تسلّي») still point at `#features` and carry a «قريبًا» badge so they do
+  not look like working buttons.
 - «نسيت الباسورد؟» on the login card opens the real reset flow. It sends mail only
   through the local backend until a sending account is set up.
 - The footer links «تواصل» and «الخصوصية» point at `/contact` and `/privacy`,
@@ -160,6 +164,24 @@ header (never a URL), and never appears in a page, a script, a JSON body or a lo
 Every failure has its own Arabic message: key missing, busy, upstream error, timeout,
 throttle. Model pinned: `gemini-3.5-flash-lite`, the one tested live on 12 Dec 2026.
 
+## خطة المذاكرة (the study roadmap)
+
+`/roadmap/` is public: it holds no account data, so a student can use it before signing
+up. She types a field («فرونت اند», «فرونت إند», «تطوير الويب», «frontend», «web dev» all
+match the same track) and gets the steps in order, each with how many weeks, why it comes
+there, the goal, what to learn, a small project, and the resources as links with their
+provider, kind and language.
+
+Nothing matching gives a plain answer and the list of tracks, never the nearest track.
+Matching folds the differences that should not decide it: Arabic alef and ta-marbuta,
+harakat and tatweel, English case.
+
+The content is `roadmap/data/tracks.json`, copied from the content brief as sent, with
+every link opened and checked on 12 Dec 2026. One of them (the TypeScript study plan)
+turned out to answer 404 that day and was replaced with the live course page. Adding a
+track is editing that file; no code names a track, and a test refuses a step without
+learn/project/resources or a resource that is not https, free and credited.
+
 ## Run it locally
 
 ```bash
@@ -180,7 +202,7 @@ python manage.py createsuperuser        # asks for email + password
 ## Tests
 
 ```bash
-python manage.py test          # 197 behaviour tests, no browser needed
+python manage.py test          # 216 behaviour tests, no browser needed
 ```
 
 Accounts: registration writes one user with a hashed password, role and name;
@@ -239,6 +261,7 @@ lakhli/               لخصلي: conversations, messages, saved summaries, loca
                       JSON endpoints, selectors (all reads scoped to one user), seed command
 exams/                اعمل امتحان: models, the question rules, the two PDFs, endpoints, tests
 chat/                 اشرحلي: the page, the ask endpoint, the provider call, tests
+roadmap/              خطة المذاكرة: the page, the matcher, and data/tracks.json (the content)
 static/fonts/         the two DejaVu files the exam PDFs need (Arabic + Latin in one font)
 templates/home.html   the landing page
 templates/auth.html   the login/register card (both faces, one template)

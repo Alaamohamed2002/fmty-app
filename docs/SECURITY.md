@@ -89,3 +89,10 @@ Pasted lesson text comes from her own request and is capped at 60,000 characters
 Limits and honesty: 20 questions per hour per account, kept in the cache, so one
 account cannot use up the free daily quota. The answer is never invented when the
 provider returns nothing: an empty answer is an error, not an empty bubble.
+
+## خطة المذاكرة (the roadmap)
+
+Public on purpose: the page holds no account data and no private content, so it needs no
+sign-in. Nothing is stored from what the student types; the query is matched in memory
+against one data file and forgotten. The content file is the only source of steps and
+links, so the page cannot show a resource nobody verified.
