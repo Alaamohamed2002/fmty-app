@@ -121,12 +121,12 @@
   function head(t, s) { return '<div class="tag">لخصلي</div><h1>' + esc(t) + '</h1><p class="sub">' + esc(s) + '</p>'; }
 
   function vUpload() {
-    setView(head('ارفع الدرس، وخد ملخص.', 'صوّر الصفحة أو ارفع صور أو PDF، وأنا أطلعلك أهم اللي فيه.') +
+    setView(head('الصق الدرس، وخد ملخص.', 'تلخيص النص شغال بجد ومتحفظ في حسابك. الصور والـPDF لسه مش متوصلة، والزرارين دول هيشتغلوا لما نخلصها.') +
       '<div class="card"><div class="opts">' +
-      '<label class="opt main"><span class="oi">' + ICON.cam + '</span><span><b>صوّر صفحة</b><span class="d">افتح الكاميرا وصوّر من الكتاب</span></span><input type="file" accept="image/*" capture="environment" data-pick="camera" aria-label="صوّر صفحة"></label>' +
-      '<label class="opt"><span class="oi">' + ICON.img + '</span><span><b>ارفع صور</b><span class="d">من الاستوديو، كام صفحة مع بعض</span></span><input type="file" accept="image/*" multiple data-pick="images" aria-label="ارفع صور"></label>' +
-      '<label class="opt"><span class="oi">' + ICON.pdf + '</span><span><b>ارفع PDF</b><span class="d">وتختار الصفحات اللي عايزها</span></span><input type="file" accept="application/pdf,.pdf" data-pick="pdf" aria-label="ارفع PDF"></label>' +
-      '</div></div><button class="alt" type="button" data-act="paste">أو الصق النص بتاعك</button>');
+      '<label class="opt main"><span class="oi">' + ICON.cam + '</span><span><b>صوّر صفحة <i class="soon">لسه مش متوصل</i></b><span class="d">افتح الكاميرا وصوّر من الكتاب</span></span><input type="file" accept="image/*" capture="environment" data-pick="camera" aria-label="صوّر صفحة"></label>' +
+      '<label class="opt"><span class="oi">' + ICON.img + '</span><span><b>ارفع صور <i class="soon">لسه مش متوصل</i></b><span class="d">من الاستوديو، كام صفحة مع بعض</span></span><input type="file" accept="image/*" multiple data-pick="images" aria-label="ارفع صور"></label>' +
+      '<label class="opt"><span class="oi">' + ICON.pdf + '</span><span><b>ارفع PDF <i class="soon">لسه مش متوصل</i></b><span class="d">وتختار الصفحات اللي عايزها</span></span><input type="file" accept="application/pdf,.pdf" data-pick="pdf" aria-label="ارفع PDF"></label>' +
+      '</div></div><button class="alt" type="button" data-act="paste">الصق النص وابدأ</button>');
   }
   function lengthSeg() {
     return '<div class="lbl"><span>طول الملخص</span></div><div class="seg" role="group" aria-label="طول الملخص">' +

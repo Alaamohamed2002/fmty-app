@@ -78,3 +78,8 @@ textarea.range{min-height:160px;padding:12px 13px;resize:vertical;line-height:1.
 .view{animation:vin .25s ease both}@keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(prefers-reduced-motion:reduce){.view,.spin{animation:none}}
+
+/* an honest badge for the two upload paths that are not connected yet */
+.opt .soon{font-style:normal;font-size:10.5px;font-weight:700;color:var(--err,#d9a08c);
+  border:1px solid currentColor;border-radius:8px;padding:1px 6px;margin-inline-start:6px;white-space:nowrap}
+.opt.main{opacity:.72}
