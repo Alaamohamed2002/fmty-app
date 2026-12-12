@@ -145,8 +145,8 @@
         '</form>' +
         '<p class="hint">' + T('الإجابة من الدرس بس، وممكن تكون ناقصة.', 'Answers come from the lesson only and may be incomplete.') + '</p>' +
         '<p class="hint disclosure">' + T(
-          'السؤال ونص الدرس بيتبعتوا لخدمة Gemini من جوجل عشان تجاوب، والخطة المجانية معناها إن جوجل ممكن تستخدم البيانات لتحسين خدماتها.',
-          'The question and the lesson text are sent to Google Gemini to answer, and on the free plan Google may use that data to improve its services.'
+          'السؤال ونص الدرس بيتبعتوا لخدمة ذكاء اصطناعي من جوجل عشان تجاوب، والخطة المجانية معناها إن جوجل ممكن تستخدم البيانات لتحسين خدماتها.',
+          'The question and the lesson text are sent to an AI service from Google to answer, and on the free plan Google may use that data to improve its services.'
         ) + '</p>' +
       '</div>';
   }
