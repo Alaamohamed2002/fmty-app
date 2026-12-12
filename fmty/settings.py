@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "roadmap",
     "dayplan",
     "board",
+    "faith",
 ]
 
 MIDDLEWARE = [
