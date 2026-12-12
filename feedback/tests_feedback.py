@@ -126,3 +126,25 @@ class InboxTests(TestCase):
         self.assertContains(self.client.get(reverse("feedback_page")), reverse("feedback_inbox"))
         self.client.force_login(self.plain)
         self.assertNotContains(self.client.get(reverse("feedback_page")), reverse("feedback_inbox"))
+
+
+class ReaderCommandTests(TestCase):
+    def test_the_command_makes_one_account_a_read_only_reader(self):
+        from django.core.management import call_command
+
+        person = User.objects.create_user(email="reader@example.com", password="Fmty-2026-strong", name="قارئة")
+        call_command("feedback_reader", "reader@example.com")
+        person.refresh_from_db()
+        self.assertTrue(person.is_staff)
+        self.assertFalse(person.is_superuser)
+        self.assertEqual(
+            list(person.user_permissions.values_list("codename", flat=True)), ["view_feedback"]
+        )
+        self.assertTrue(person.has_usable_password())
+
+    def test_an_unknown_email_is_refused(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        with self.assertRaises(CommandError):
+            call_command("feedback_reader", "nobody@example.com")
