@@ -4,10 +4,15 @@ Separate repository for the Django version of FMTY. The public demo on GitHub Pa
 (`Alaamohamed2002/fmty`) stays as it is; this project is the real application and is
 not deployed anywhere yet.
 
-This milestone does one thing: **the landing page, login and registration now talk to
-a database.** An account is a real row in the `accounts_user` table, the password is
-stored hashed by Django, and logging in and out creates and ends a real session.
-The eight tools, the contact form, password reset and deployment are not part of it.
+Two milestones are in the repo so far.
+
+1. **Accounts.** The landing page, login and registration talk to a database. An
+   account is a real row in the `accounts_user` table, the password is stored hashed
+   by Django, and logging in and out creates and ends a real session.
+2. **لخصلي, backend foundation.** Account-owned conversations and saved summaries,
+   private to the account that made them, plus a real local summary of Arabic text.
+
+The eight tool screens, the contact form and deployment are not part of either.
 
 ## What is real, and what is still a placeholder
 
@@ -34,6 +39,53 @@ Still placeholder or missing (unchanged from the demo, tracked before release):
   privacy pages do not exist yet.
 - The globe button in the landing nav is a language placeholder.
 
+## لخصلي backend (conversations and saved summaries)
+
+Every record belongs to one account and is only reachable by that account. A row that
+belongs to someone else answers exactly like a row that does not exist (404), so the
+API cannot be used to discover other people's data. There is no public or shared
+record anywhere in this app.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /lakhli/capabilities/` | what is real and what is still a placeholder, no login needed |
+| `GET/POST /lakhli/conversations/` | list my conversations / start one |
+| `GET /lakhli/conversations/<id>/` | one conversation with its messages |
+| `POST /lakhli/conversations/<id>/messages/` | send text, get a real summary back |
+| `POST /lakhli/conversations/<id>/follow-up/` | asks about a summary — answers 501 «لسه مش متوصل» |
+| `GET/POST /lakhli/summaries/` | list my saved summaries / save one by `message_id` |
+| `GET/DELETE /lakhli/summaries/<id>/` | read or delete one of mine |
+
+JSON in, JSON out; POSTs need the CSRF token in the `X-CSRFToken` header. All of it
+needs a signed-in account (401 otherwise).
+
+**What the summary actually is.** `lakhli/processing.py` splits the Arabic text into
+sentences, scores each one by how often its words repeat (after normalising harakat
+and the alef/ya/ta-marbuta forms), and returns the strongest sentences in their
+original order, as `•` lines. It runs inside the app: no network call, no provider,
+no model. Every message it produces carries `engine: "local-extractive-1"` so the
+interface can label it honestly instead of calling it AI.
+
+**What is deliberately not built, and says so:**
+
+- Reading text out of a PDF or a photo of a page. `extract_text_from_upload` raises
+  `CapabilityUnavailable`, the capabilities endpoint reports `summarize_upload: false`,
+  and no file is ever stored: an upload post is refused and a test asserts that no
+  file appears on disk.
+- Follow-up questions about a summary (`follow_up: false`, HTTP 501 with an Arabic
+  message). It never invents an answer.
+- A saved summary keeps the summary text only, never the lesson text, the images or
+  the PDF, so it cannot be used to rebuild the original document.
+
+Try it with fictional data:
+
+```bash
+python manage.py seed_lakhli_demo            # demo@fmty.local, one conversation + one saved summary
+```
+
+The seeded lesson is made up (a fictional photosynthesis lesson). The account has no
+usable password, so it cannot be signed into by accident.
+
 ## Run it locally
 
 ```bash
@@ -54,16 +106,24 @@ python manage.py createsuperuser        # asks for email + password
 ## Tests
 
 ```bash
-python manage.py test          # 28 behaviour tests, no browser needed
+python manage.py test          # 62 behaviour tests, no browser needed
 ```
 
-They cover: registration writes one user with a hashed password, role and name;
+Accounts: registration writes one user with a hashed password, role and name;
 duplicate emails are rejected regardless of case; short, common and numeric passwords
 are rejected; missing or invalid fields are rejected; the login form keeps what was
 typed after an error; wrong password and unknown email give the same message; `next`
 is honoured only for same-site URLs; logout needs POST; CSRF is enforced; the landing
 page is indexable while the auth pages are `noindex`; the sitemap lists only `/`;
 the favicon and apple-touch-icon are referenced and present.
+
+لخصلي: a summary keeps sentences from the text in their original order; the length
+choices differ; short, empty and oversized text are refused; every endpoint needs a
+login; another account's conversation or summary answers 404 for read, write, save and
+delete; the saved text is copied on the server and never taken from the browser; a
+user message cannot be saved as a summary; deleting a conversation keeps its saved
+summary; deleting the account removes everything; saving needs CSRF; an uploaded file
+is refused and nothing is written to disk; the seed command does not duplicate data.
 
 Optional browser check (needs Chrome and `pip install playwright`):
 
@@ -91,6 +151,8 @@ python tools/ui_check.py            # drives the real forms, writes screenshots 
 ```
 fmty/                 project settings, urls, wsgi/asgi, context processor
 accounts/             custom User (email login, name, role), forms, views, tests
+lakhli/               لخصلي: conversations, messages, saved summaries, local summarizer,
+                      JSON endpoints, selectors (all reads scoped to one user), seed command
 templates/home.html   the landing page
 templates/auth.html   the login/register card (both faces, one template)
 templates/robots.txt, sitemap.xml
