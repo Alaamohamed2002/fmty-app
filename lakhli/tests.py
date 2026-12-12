@@ -331,7 +331,7 @@ class UploadTests(Base):
                 {"text": "", "file": handle},
             )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["error"], "text_required")
+        self.assertEqual(response.json()["error"], "unsupported_file")
         after = {p for p in pathlib.Path(settings.BASE_DIR).rglob("*") if p.is_file()}
         self.assertEqual(before, after, "مفيش أي ملف اتخزن")
         self.assertEqual(Message.objects.count(), 0)

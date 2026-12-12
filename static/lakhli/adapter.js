@@ -23,11 +23,13 @@
       headers['Content-Type'] = 'application/json';
       headers['X-CSRFToken'] = CSRF;
     }
+    var isForm = typeof FormData !== 'undefined' && options.form instanceof FormData;
+    if (isForm) headers['X-CSRFToken'] = CSRF;
     return fetch((cfg.base || '') + path, {
       method: options.method || 'GET',
       headers: headers,
       credentials: 'same-origin',
-      body: options.body ? JSON.stringify(options.body) : undefined
+      body: isForm ? options.form : (options.body ? JSON.stringify(options.body) : undefined)
     }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (data) {
         if (!response.ok) {
@@ -94,14 +96,33 @@
   var adapter = {
     summarize: function (req) {
       var text = (req.text || '').trim();
-      if (req.kind !== 'text' || !text) {
+      var isPdf = req.kind === 'pdf' && req.files && req.files[0];
+      if (req.kind === 'images') {
         return Promise.reject(new Error(
-          'قراءة الـPDF والصور لسه مش متوصلة. الصقي نص الدرس دلوقتي، وهنلخصه من النص.'
+          'قراءة الصور لسه مش متوصلة. ارفعي PDF فيه نص، أو الصقي النص دلوقتي.'
         ));
       }
-      return api('/lakhli/conversations/', { method: 'POST', body: { source_kind: 'text' } })
+      if (!isPdf && (req.kind !== 'text' || !text)) {
+        return Promise.reject(new Error(
+          'مفيش حاجة نلخصها. ارفعي PDF فيه نص، أو الصقي نص الدرس.'
+        ));
+      }
+      return api('/lakhli/conversations/', {
+        method: 'POST',
+        body: { source_kind: isPdf ? 'pdf' : 'text' }
+      })
         .then(function (created) {
           lastConversation = created.conversation.id;
+          if (isPdf) {
+            var form = new FormData();
+            form.append('file', req.files[0]);
+            form.append('pages', req.mode === 'all' ? '' : (req.pages || []).join(','));
+            form.append('length', LENGTH_ASK[req.length] || 'medium');
+            return api('/lakhli/conversations/' + lastConversation + '/messages/', {
+              method: 'POST',
+              form: form
+            });
+          }
           return api('/lakhli/conversations/' + lastConversation + '/messages/', {
             method: 'POST',
             body: { text: text, length: LENGTH_ASK[req.length] || 'medium' }
@@ -116,7 +137,7 @@
           var points = pointsFromText(reply.text);
           return {
             title: detail.conversation.title || 'ملخص جديد',
-            meta: 'نص ملصوق · ' + (LENGTH_SHOW[reply.length] || 'متوسط') + ' · ' + points.length + ' نقط',
+            meta: (isPdf ? 'PDF · ' : 'نص ملصوق · ') + (LENGTH_SHOW[reply.length] || 'متوسط') + ' · ' + points.length + ' نقط',
             points: points
           };
         });

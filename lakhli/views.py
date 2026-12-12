@@ -14,7 +14,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import processing, selectors
+from . import extraction, processing, selectors
 from .models import Conversation, Length, Message, SavedSummary
 
 TITLE_FROM_MESSAGE = 60
@@ -179,14 +179,29 @@ def conversation_messages(request, pk):
         return not_found()
 
     data = payload(request)
-    if data is None:
+    upload = request.FILES.get("file")
+    if data is None and upload is None:
         return error("bad_json", "الطلب مش مظبوط.")
 
-    text = (data.get("text") or "").strip()
+    source_kind = None
+    text = ""
+    if upload is not None:
+        # The file is read into memory and dropped: nothing is written to disk.
+        if not upload.name.lower().endswith(".pdf"):
+            return error("unsupported_file", "دلوقتي بنقرا PDF بس. الصور لسه مش متوصلة.")
+        try:
+            text, _used = extraction.extract_pdf_text(
+                upload.read(), extraction.parse_pages(data.get("pages") if data else None)
+            )
+        except processing.ProcessingError as exc:
+            return error(exc.code, exc.message)
+        source_kind = Conversation.SourceKind.PDF
+    else:
+        text = (data.get("text") or "").strip()
     if not text:
         return error("text_required", "مفيش نص نلخصه.")
 
-    length = data.get("length") or Length.MEDIUM
+    length = (data or {}).get("length") or Length.MEDIUM
     if length not in Length.values:
         return error("invalid_length", "طول الملخص مش معروف.")
 
@@ -207,7 +222,11 @@ def conversation_messages(request, pk):
     )
     if not conversation.title:
         conversation.title = title_from_text(text)
-    conversation.save(update_fields=["title", "updated_at"])
+    fields = ["title", "updated_at"]
+    if source_kind and conversation.source_kind != source_kind:
+        conversation.source_kind = source_kind
+        fields.append("source_kind")
+    conversation.save(update_fields=fields)
 
     return JsonResponse(
         {"message": message_json(user_message), "reply": message_json(reply)}, status=201

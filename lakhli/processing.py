@@ -30,6 +30,20 @@ _DIACRITICS = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]
 _SENTENCE_SPLIT = re.compile(r"(?<=[\.\!\؟\?\n])\s+")
 _WORD = re.compile(r"[\w\u0600-\u06FF]+")
 
+# Small list of very common English words that say nothing about the topic.
+STOPWORDS_EN = {
+    "the", "and", "for", "are", "but", "not", "you", "all", "any", "can", "had",
+    "her", "was", "one", "our", "out", "day", "get", "has", "him", "his", "how",
+    "its", "new", "now", "old", "see", "two", "way", "who", "did", "she", "use",
+    "may", "say", "too", "this", "that", "with", "from", "they", "them", "then",
+    "than", "there", "these", "those", "into", "over", "such", "when", "what",
+    "which", "while", "will", "would", "could", "should", "have", "been", "were",
+    "being", "does", "doing", "about", "after", "before", "also", "more", "most",
+    "some", "only", "very", "much", "many", "each", "every", "because", "between",
+    "through", "during", "under", "above", "again", "same", "like", "just", "even",
+    "still", "well", "back", "down", "off", "own", "its", "it's",
+}
+
 # Small list of very common Arabic words that say nothing about the topic.
 STOPWORDS = {
     "من", "في", "على", "عن", "الى", "إلى", "التي", "الذي", "هذا", "هذه", "ذلك", "تلك",
@@ -64,6 +78,31 @@ class TextTooLong(ProcessingError):
 class EmptyText(ProcessingError):
     code = "text_required"
     message = "مفيش نص نلخصه."
+
+
+class PdfTooLarge(ProcessingError):
+    code = "pdf_too_large"
+    message = "الملف كبير أوي. أقصى حجم ١٥ ميجا."
+
+
+class PdfTooManyPages(ProcessingError):
+    code = "pdf_too_many_pages"
+    message = "الملف فيه صفحات كتير. اختار الصفحات اللي محتاجها (٢٠ صفحة على الأكثر)."
+
+
+class PdfNeedsPassword(ProcessingError):
+    code = "pdf_locked"
+    message = "الملف ده مقفول بكلمة سر، مش نقدر نقراه."
+
+
+class PdfUnreadable(ProcessingError):
+    code = "pdf_unreadable"
+    message = "الملف ده مش مقروء كـPDF. جرّب ترفعه تاني أو تلصق النص."
+
+
+class PdfNoText(ProcessingError):
+    code = "pdf_no_text"
+    message = "الصفحات دي مفيهاش نص نقراه (غالبًا صور ممسوحة). قراءة الصور لسه مش متوصلة، فالصق النص دلوقتي."
 
 
 class CapabilityUnavailable(ProcessingError):
@@ -103,14 +142,14 @@ def score_sentences(sentences):
     for sentence in sentences:
         for word in words_of(sentence):
             key = normalize(word)
-            if len(key) < 3 or key in STOPWORDS:
+            if len(key) < 3 or key in STOPWORDS or key in STOPWORDS_EN:
                 continue
             frequencies[key] = frequencies.get(key, 0) + 1
 
     scores = []
     for index, sentence in enumerate(sentences):
         content = [normalize(w) for w in words_of(sentence)]
-        content = [w for w in content if len(w) >= 3 and w not in STOPWORDS]
+        content = [w for w in content if len(w) >= 3 and w not in STOPWORDS and w not in STOPWORDS_EN]
         if not content:
             scores.append(0.0)
             continue
