@@ -1,0 +1,8 @@
+/* رأيك: one form, in the same clothes as the rest of the app. */
+
+.field{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:12px}
+.field .range{margin-top:6px;width:100%}
+textarea.range{min-height:130px;resize:vertical;line-height:1.9;font-size:15px}
+.ok-card{border-color:#8fb8a055}
+.ok-card p{font-size:13.5px;line-height:1.9;margin:6px 0 0}
+.err-line{font-size:12.5px;color:var(--err);line-height:1.8;margin:0 0 10px}
