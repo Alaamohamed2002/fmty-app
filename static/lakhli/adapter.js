@@ -21,7 +21,7 @@
   var ERR_EN = {
     not_available: 'Asking questions about a summary is not connected yet.',
     unsupported_file: 'For now we only read PDFs. Photos are not connected yet.',
-    pdf_no_text: 'These pages have no readable text (they are probably scanned images). Reading photos is not connected yet, so paste the text for now.',
+    pdf_no_text: 'We could not read any words from those pages. Try a clearer photo, a closer page, or paste the text.',
     pdf_too_large: 'That file is too big. The limit is 15 MB.',
     pdf_too_many_pages: 'Too many pages. Pick the pages you need (20 at most).',
     pdf_locked: 'That PDF is locked with a password, so we cannot read it.',

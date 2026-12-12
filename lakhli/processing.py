@@ -102,7 +102,7 @@ class PdfUnreadable(ProcessingError):
 
 class PdfNoText(ProcessingError):
     code = "pdf_no_text"
-    message = "الصفحات دي مفيهاش نص نقراه (غالبًا صور ممسوحة). قراءة الصور لسه مش متوصلة، فالصق النص دلوقتي."
+    message = "مقدرناش نقرا كلام من الصفحات دي. جرّب صورة أوضح، أو صفحة أقرب، أو الصق النص."
 
 
 class OcrUnavailable(ProcessingError):

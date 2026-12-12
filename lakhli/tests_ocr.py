@@ -139,3 +139,32 @@ class OcrEndpointTests(TestCase):
             )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["error"], "unsupported_file")
+
+
+class OcrCleanupTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="clean@example.com", password=PASSWORD, name="آلاء"
+        )
+        self.client.force_login(self.user)
+        self.conversation = Conversation.objects.create(owner=self.user, title="")
+
+    def test_no_temporary_rendering_folder_is_left_behind(self):
+        if not HAS_OCR:
+            self.skipTest("tesseract or the language data is not installed here")
+        import tempfile
+
+        before = set(pathlib.Path(tempfile.gettempdir()).glob("fmty-ocr-*"))
+        with open(FIXTURES / "scan_ar.pdf", "rb") as handle:
+            self.client.post(
+                reverse("lakhli_messages", args=[self.conversation.pk]), {"file": handle}
+            )
+        after = set(pathlib.Path(tempfile.gettempdir()).glob("fmty-ocr-*"))
+        self.assertEqual(before, after, "مفيش مجلد مؤقت بيفضل بعد الطلب")
+
+    def test_the_refusal_does_not_describe_photos_as_unconnected(self):
+        from . import processing
+
+        message = processing.PdfNoText.message
+        self.assertNotIn("مش متوصلة", message)
+        self.assertIn("أوضح", message)
