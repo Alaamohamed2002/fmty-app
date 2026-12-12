@@ -13,6 +13,9 @@ Two milestones are in the repo so far.
    private to the account that made them, plus a real local summary of Arabic text.
 3. **Password reset.** Django's own token reset, on FMTY's screens, with the email
    kept on this machine.
+4. **Hardening.** Login, sign-up and reset throttles, a password policy that refuses the
+   email as the password, cookie and header settings, and a review written down in
+   `docs/SECURITY.md`.
 
 The eight tool screens, the contact form and deployment are not part of either.
 
@@ -129,7 +132,7 @@ python manage.py createsuperuser        # asks for email + password
 ## Tests
 
 ```bash
-python manage.py test          # 76 behaviour tests, no browser needed
+python manage.py test          # 89 behaviour tests, no browser needed
 ```
 
 Accounts: registration writes one user with a hashed password, role and name;
@@ -213,6 +216,9 @@ hid the forms without JavaScript — the forms are real now, so they must work w
   fields pass. The server repeats every check.
 
 ## Before this can go live
+
+Read `docs/SECURITY.md` for what is protected and what is still open, and
+`docs/DEPLOY.md` for the hosting and email options with their published limits.
 
 1. Real domain: `FMTY_SITE_URL`, `FMTY_ALLOWED_HOSTS`, `FMTY_SECRET_KEY`, `FMTY_DEBUG=0`.
 2. HTTPS in front (proxy or host), then `SECURE_PROXY_SSL_HEADER` already handles the

@@ -54,8 +54,12 @@ class RegisterForm(forms.Form):
         password = self.cleaned_data["password"]
         if len(password) < 8:
             raise forms.ValidationError(MSG_PASSWORD_SHORT, code="password_short")
+        # the similarity check needs the name and email to compare against
+        candidate = User(
+            email=self.cleaned_data.get("email", ""), name=self.cleaned_data.get("name", "")
+        )
         try:
-            validate_password(password)
+            validate_password(password, user=candidate)
         except ValidationError:
             raise forms.ValidationError(MSG_PASSWORD_WEAK, code="password_weak")
         return password

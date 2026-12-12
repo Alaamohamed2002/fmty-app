@@ -2,6 +2,8 @@
 from django.conf import settings
 from django.contrib.auth import SESSION_KEY, get_user_model
 from django.test import TestCase
+
+from .tests_base import CacheClearingTestCase
 from django.urls import reverse
 
 User = get_user_model()
@@ -9,8 +11,9 @@ User = get_user_model()
 PASSWORD = "Fmty-2026-strong"
 
 
-class RegisterTests(TestCase):
+class RegisterTests(CacheClearingTestCase):
     def setUp(self):
+        super().setUp()
         self.url = reverse("register")
 
     def post(self, **overrides):
@@ -92,8 +95,9 @@ class RegisterTests(TestCase):
         self.assertEqual(User.objects.count(), 0)
 
 
-class LoginTests(TestCase):
+class LoginTests(CacheClearingTestCase):
     def setUp(self):
+        super().setUp()
         self.user = User.objects.create_user(email="alaa@example.com", password=PASSWORD, name="آلاء", role="student")
         self.url = reverse("login")
 
@@ -141,8 +145,9 @@ class LoginTests(TestCase):
         self.assertRedirects(response, reverse("home"), fetch_redirect_response=False)
 
 
-class LogoutTests(TestCase):
+class LogoutTests(CacheClearingTestCase):
     def setUp(self):
+        super().setUp()
         self.user = User.objects.create_user(email="alaa@example.com", password=PASSWORD, name="آلاء")
 
     def test_logout_ends_the_session(self):
@@ -158,7 +163,7 @@ class LogoutTests(TestCase):
         self.assertIn(SESSION_KEY, self.client.session)
 
 
-class PageTests(TestCase):
+class PageTests(CacheClearingTestCase):
     def test_landing_is_public_and_indexable(self):
         response = self.client.get(reverse("home"))
         self.assertEqual(response.status_code, 200)

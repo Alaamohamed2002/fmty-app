@@ -8,6 +8,8 @@ import re
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import TestCase
+
+from .tests_base import CacheClearingTestCase
 from django.urls import reverse
 
 User = get_user_model()
@@ -17,7 +19,7 @@ NEW = "Fmty-2026-newpass"
 LINK = re.compile(r"http://testserver(/password-reset/[^\s]+)")
 
 
-class ResetPageTests(TestCase):
+class ResetPageTests(CacheClearingTestCase):
     def test_pages_render_and_stay_out_of_search(self):
         for name in ("password_reset", "password_reset_done", "password_reset_complete"):
             with self.subTest(name=name):
@@ -42,8 +44,9 @@ class ResetPageTests(TestCase):
         self.assertEqual(len(mail.outbox), 0)
 
 
-class ResetFlowTests(TestCase):
+class ResetFlowTests(CacheClearingTestCase):
     def setUp(self):
+        super().setUp()
         self.user = User.objects.create_user(email="alaa@example.com", password=OLD, name="آلاء")
         mail.outbox.clear()
 

@@ -43,6 +43,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "fmty.middleware.RealClientAddressMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -94,6 +95,7 @@ else:
 AUTH_USER_MODEL = "accounts.User"
 
 AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
@@ -129,8 +131,23 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # --- hardening (https-only flags stay off locally, on in production) --------
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = False  # the auth pages send the token in a hidden field
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+# JSON bodies for لخصلي are small; nothing here needs a large upload.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 512 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in env("FMTY_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()
+]
+
+# Behind a reverse proxy the client address must be the real one, or the login
+# throttle counts every visitor as the same person. Set FMTY_TRUST_PROXY_HEADERS=1
+# only when the proxy overwrites X-Forwarded-For.
+TRUST_PROXY_HEADERS = env_bool("FMTY_TRUST_PROXY_HEADERS", False)
 if not DEBUG:
     SECURE_SSL_REDIRECT = env_bool("FMTY_SECURE_SSL_REDIRECT", True)
     SESSION_COOKIE_SECURE = True

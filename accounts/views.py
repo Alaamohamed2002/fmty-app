@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST, require_http_methods
 
 from django.contrib.auth import login as auth_login, logout as auth_logout
 
+from . import throttle
 from .forms import LoginForm, RegisterForm
 
 
@@ -60,9 +61,23 @@ def login_view(request):
         return redirect("home")
 
     form = LoginForm(request.POST or None, request=request)
-    if request.method == "POST" and form.is_valid():
-        auth_login(request, form.user)
-        return redirect(_safe_next(request) or reverse("home"))
+    if request.method == "POST":
+        email = (request.POST.get("email") or "").strip().lower()
+        ident = f"{throttle.client_id(request)}|{email}"
+        if throttle.count("login", ident) >= throttle.LOGIN_FAILS:
+            # Nothing about the password is said here: the answer is the same whether
+            # it was right or wrong, so the block cannot be used to test passwords.
+            response = render(
+                request, "accounts/throttled.html", {"message": throttle.MESSAGE_LOGIN}, status=429
+            )
+            response["Retry-After"] = str(throttle.LOGIN_WINDOW)
+            return _noindex(response)
+
+        if form.is_valid():
+            throttle.clear("login", ident)
+            auth_login(request, form.user)
+            return redirect(_safe_next(request) or reverse("home"))
+        throttle.hit("login", ident, throttle.LOGIN_WINDOW)
 
     response = render(
         request,
@@ -80,6 +95,17 @@ def register_view(request):
         return redirect("home")
 
     form = RegisterForm(request.POST or None)
+    if request.method == "POST":
+        ident = throttle.client_id(request)
+        if throttle.count("register", ident) >= throttle.REGISTER_REQUESTS:
+            form.add_error(None, throttle.MESSAGE_REGISTER)
+            response = render(
+                request, "auth.html", {"mode": "register", "register_form": form}, status=429
+            )
+            response["Retry-After"] = str(throttle.REGISTER_WINDOW)
+            return _noindex(response)
+        throttle.hit("register", ident, throttle.REGISTER_WINDOW)
+
     if request.method == "POST" and form.is_valid():
         user = form.save()
         auth_login(request, user)
@@ -113,11 +139,37 @@ class NoIndexMixin:
         return response
 
 
-class PasswordResetView(NoIndexMixin, auth_views.PasswordResetView):
+class ThrottleMixin:
+    """Counts POSTs per client address; over the limit it shows a calm 429 page."""
+
+    throttle_scope = ""
+    throttle_limit = 0
+    throttle_window = 0
+    throttle_message = ""
+
+    def dispatch(self, request, *args, **kwargs):
+        if self.throttle_scope:
+            ident = throttle.client_id(request)
+            if throttle.count(self.throttle_scope, ident) >= self.throttle_limit:
+                response = render(
+                    request, "accounts/throttled.html", {"message": self.throttle_message}, status=429
+                )
+                response["Retry-After"] = str(self.throttle_window)
+                return response
+            if request.method == "POST":
+                throttle.hit(self.throttle_scope, ident, self.throttle_window)
+        return super().dispatch(request, *args, **kwargs)
+
+
+class PasswordResetView(NoIndexMixin, ThrottleMixin, auth_views.PasswordResetView):
     template_name = "accounts/password_reset_form.html"
     email_template_name = "accounts/password_reset_email.txt"
     subject_template_name = "accounts/password_reset_subject.txt"
     success_url = reverse_lazy("password_reset_done")
+    throttle_scope = "reset"
+    throttle_limit = throttle.RESET_REQUESTS
+    throttle_window = throttle.RESET_WINDOW
+    throttle_message = throttle.MESSAGE_RESET
 
 
 class PasswordResetDoneView(NoIndexMixin, auth_views.PasswordResetDoneView):

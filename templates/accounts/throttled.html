@@ -1,0 +1,8 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}FMTY — استنى شوية{% endblock %}
+{% block card %}
+    <div class="tag">استنى شوية</div>
+    <h1>محاولات كتير.</h1>
+    <p class="sub">{{ message }}</p>
+    <p class="swap"><a class="link" href="{% url 'login' %}">رجوع للدخول</a></p>
+{% endblock %}
