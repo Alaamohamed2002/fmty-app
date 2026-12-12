@@ -4,6 +4,7 @@ Every endpoint needs a signed-in account, and every read is scoped to that accou
 another person's exam answers exactly like an exam that does not exist.
 """
 import json
+import logging
 from functools import wraps
 
 from django.http import HttpResponse, JsonResponse
@@ -12,11 +13,14 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from chat.providers import ChatError
 from lakhli.models import SavedSummary
 
-from . import generate, pdf
+from . import ai, generate, pdf
 from .models import Exam, Question
 from .selectors import exam_for, exams_for, question_for, summaries_for
+
+logger = logging.getLogger(__name__)
 
 TITLE_FROM_TEXT = 70
 
@@ -98,6 +102,7 @@ def exam_json(exam, with_answers=True):
         "difficulty": exam.difficulty,
         "language": exam.language,
         "engine": exam.engine,
+        "engine_note": exam.engine_note,
         "created_at": exam.created_at.isoformat(),
         "approved_at": exam.approved_at.isoformat() if exam.approved_at else None,
         "questions": [question_json(q, with_answers) for q in exam.questions.all()],
@@ -196,16 +201,30 @@ def exam_create(request):
         lesson_text = (data.get("text") or "").strip()
         title = title_from_text(lesson_text) if lesson_text else "امتحان"
 
+    # the model first, at the level the teacher asked for; the rules-based generator
+    # when the key is missing or the answer is not usable, and the page says which one ran
+    engine = generate.ENGINE
+    engine_note = "rules"
+    items = None
     try:
-        items = generate.generate_questions(lesson_text, types, count, difficulty)
-    except generate.NotEnoughMaterial as exc:
-        return error(
-            exc.code,
-            exc.message,
-            available=exc.available,
+        items = ai.generate_questions(
+            lesson_text, types, count, difficulty, language=language
         )
+        engine = ai.ENGINE
+        engine_note = "model"
+    except ChatError as exc:
+        logger.info("exam fell back to the local rules: %s", getattr(exc, "code", "unknown"))
+        items = None
     except generate.ExamError as exc:
         return error(exc.code, exc.message)
+
+    if items is None:
+        try:
+            items = generate.generate_questions(lesson_text, types, count, difficulty)
+        except generate.NotEnoughMaterial as exc:
+            return error(exc.code, exc.message, available=exc.available)
+        except generate.ExamError as exc:
+            return error(exc.code, exc.message)
 
     exam = Exam.objects.create(
         owner=request.user,
@@ -216,7 +235,8 @@ def exam_create(request):
         question_count=len(items),
         difficulty=difficulty,
         language=language,
-        engine=generate.ENGINE,
+        engine=engine,
+        engine_note=engine_note,
     )
     Question.objects.bulk_create(
         [

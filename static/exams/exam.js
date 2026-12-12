@@ -215,6 +215,21 @@
       '</div>';
   }
 
+
+  function engineLine(exam) {
+    if (!exam) return '';
+    if (exam.engine_note === 'model') {
+      return '<p class="hint engine">' + T(
+        'الأسئلة دي كتبها الموديل من نص الدرس، وراجعها قبل ما تعتمدها.',
+        'These questions were written by the model from the lesson text. Review them before approving.'
+      ) + '</p>';
+    }
+    return '<p class="hint engine">' + T(
+      'الموديل مش متاح دلوقتي، فالأسئلة دي اتعملت بقواعد محلية. المستوى هنا بيغيّر قد إيه السياق اللي السؤال بيديه وصعوبة الاختيارات، مش نوع المهارة.',
+      'The model is not available right now, so these questions came from the local rules. The level here changes how much context a question gives and how similar the wrong options are, not the skill it asks for.'
+    ) + '</p>';
+  }
+
   function questionRow(question) {
     var label = en() ? KIND_EN[question.kind] : KIND_AR[question.kind];
     var options = '';
@@ -240,6 +255,7 @@
         '<p class="tag">' + T('راجع الأسئلة', 'Review the questions') + '</p>' +
         '<h1>' + T('الأسئلة زي ما هتطلع للعيال، من غير إجابات.', 'The questions as the class will see them, without answers.') + '</h1>' +
         '<p class="sub">' + T('عدّلي أي سؤال مش عاجبك. الإجابات بتظهر جوه شاشة التعديل.', 'Fix any question you do not like. Answers show inside the edit screen.') + '</p>' +
+        engineLine(exam) +
         '<div class="qlist">' + cards + '</div>' +
         '<button class="btn ghost" type="button" data-act="add">' + T('+ زوّد سؤال بنفسك', '+ Add your own question') + '</button>' +
         '<button class="btn" type="button" data-act="approve">' + T('اعتمد الامتحان', 'Approve the exam') + '</button>' +
@@ -255,6 +271,7 @@
         '<p class="tag">' + T('معتمد', 'Approved') + '</p>' +
         '<h1>' + T('الامتحان جاهز للطبع.', 'The exam is ready to print.') + '</h1>' +
         '<p class="sub">' + num(exam.questions.length) + T(' أسئلة · ', ' questions · ') + (en() ? LEVEL_EN[exam.difficulty] : LEVEL_AR[exam.difficulty]) + '</p>' +
+        engineLine(exam) +
         '<a class="btn" href="' + (cfg.base || '') + '/exams/' + exam.id + '/paper.pdf">' + T('نزّل الامتحان PDF', 'Download the exam PDF') + '</a>' +
         '<p class="hint">' + T('ورقة الأسئلة بس، من غير إجابات', 'The question paper only, without answers') + '</p>' +
         '<a class="btn save" href="' + (cfg.base || '') + '/exams/' + exam.id + '/key.pdf">' + T('نزّل نموذج الإجابة PDF', 'Download the answer key PDF') + '</a>' +

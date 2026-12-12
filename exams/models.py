@@ -56,6 +56,12 @@ class Exam(models.Model):
     status = models.CharField("الحالة", max_length=10, choices=Status.choices, default=Status.DRAFT)
     language = models.CharField("لغة الامتحان", max_length=2, default="ar")
     engine = models.CharField("المحرك", max_length=40, default="local-rules-1")
+    engine_note = models.CharField(
+        "مين عمل الأسئلة",
+        max_length=10,
+        default="rules",
+        help_text="model: الموديل كتبها، rules: القواعد المحلية كتبتها.",
+    )
     created_at = models.DateTimeField("اتعمل", auto_now_add=True)
     approved_at = models.DateTimeField("اتعتمد", null=True, blank=True)
 
