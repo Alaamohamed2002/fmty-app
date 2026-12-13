@@ -44,7 +44,10 @@ class LandingTranslationTests(TestCase):
         page = HOME.read_text(encoding="utf-8")
         self.assertIn('id="lang-toggle"', page)
         self.assertIn("landing-i18n.js", page)
-        self.assertIn('data-lang="en"', page)
+        # this page is translated by the dictionary inside that script, not by
+        # data-lang pairs (the greeting that used one was removed on purpose)
+        script = LANDING_JS.read_text(encoding="utf-8")
+        self.assertIn("'المميزات': 'Features'", script)
 
     def test_the_page_still_renders_in_arabic_by_default(self):
         response = self.client.get(reverse("home"))

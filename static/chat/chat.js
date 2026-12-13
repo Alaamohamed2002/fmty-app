@@ -1,39 +1,45 @@
-/* FMTY اشرحلي: a question about one lesson, answered on the server.
+/* FMTY اشرحلي: one chat page. Type a question, or attach a lesson first.
 
-   The lesson is either a saved summary the account owns, or text pasted on this page.
-   The question goes to the server, which holds the key; nothing about the provider,
-   the model or the key is in this file or in the page it runs on.
+   The question is answered on the server through Gemini; the key never leaves the
+   server. Nothing has to be chosen before asking: a question with no lesson attached
+   is a general question, answered on its own. A PDF or a photo can be attached as the
+   lesson, and it goes up in slices so size is not the thing that stops her.
 */
 (function () {
   'use strict';
+
   var cfg = window.FMTY_LESSON_CHAT || {};
   var CSRF = cfg.csrf || '';
 
-  var ERR_EN = {
-    login_required: 'Please sign in first.',
-    key_missing: 'The chat is not set up on the server yet.',
-    busy: 'The service is busy right now. Try again in a little while.',
-    upstream: 'The service answered with an error. Try again in a little while.',
-    timeout: 'The service did not answer. Try again.',
-    throttled: 'You reached the limit of questions per hour. Try again in a little while.',
-    question_required: 'Write your question first.',
-    question_too_long: 'That question is too long. Shorten it a little.',
-    lesson_required: 'Pick a saved summary or paste the lesson text first.',
+  var EN = {
+    question_required: 'Type your question first.',
+    question_too_long: 'That question is long. Shorten it a little.',
     lesson_too_short: 'That text is too short. Paste the whole lesson.',
-    not_found: 'Nothing of yours with that number.'
+    throttled: 'You reached the questions limit for this hour. Try again in a while.',
+    upload_missing: 'The upload expired. Attach the file again.',
+    upload_incomplete: 'The file did not finish uploading. Try again.',
+    unsupported_file: 'We read photos and PDFs only. Try an image or a PDF.',
+    pdf_no_text: 'We could not read any words from that file. Try a clearer photo or paste the text.',
+    pdf_locked: 'That PDF is locked with a password, so we cannot read it.',
+    pdf_unreadable: 'That file is not readable as a PDF.',
+    key_missing: 'The answer service is not connected right now. Try again later.',
+    busy: 'The service is busy right now. Try again in a moment.',
+    upstream: 'The service did not answer. Try again.',
+    timed_out: 'The answer took too long. Try again.',
+    not_found: 'Nothing of yours with that number.',
+    login_required: 'Please sign in first.'
   };
 
   var S = {
-    screen: 'start', // start | lessons | paste | chat
-    lessons: [],
-    lessonId: null,
-    lessonTitle: '',
-    text: '',
-    messages: [], // {role: 'you'|'app', text}
+    messages: [],   // {role: 'you'|'app', text}
     question: '',
     busy: false,
-    loading: '',
-    error: ''
+    attach: null,
+    attachName: '',
+    pct: 0,
+    status: '',
+    lessonId: null,
+    lessonTitle: ''
   };
 
   function en() { return window.FMTY_I18N && window.FMTY_I18N.get() === 'en'; }
@@ -41,9 +47,9 @@
   function $(selector) { return document.querySelector(selector); }
 
   function esc(value) {
-    return String(value === undefined || value === null ? '' : value)
+    return String(value == null ? '' : value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   function api(path, options) {
@@ -61,159 +67,124 @@
     }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (data) {
         if (!response.ok) {
-          var fallback = T('حصلت مشكلة، جرّبي تاني.', 'Something went wrong. Try again.');
-          var translated = en() ? ERR_EN[data.error] : null;
-          throw new Error(translated || data.message || fallback);
+          var message = (en() && EN[data.error]) || data.message || T('حصلت مشكلة، جرّبي تاني.', 'Something went wrong. Try again.');
+          var error = new Error(message);
+          error.status = response.status;
+          error.code = data.error;
+          throw error;
         }
         return data;
       });
     });
   }
 
-  /* ---------- screens ---------- */
-
-  function startScreen() {
-    return '' +
-      '<div class="view">' +
-        '<p class="tag">' + T('اسأل عن الدرس', 'Ask about the lesson') + '</p>' +
-        '<h1>' + T('اسألي عن أي جزء في الدرس، وأنا أجاوبك من نصه بس.', 'Ask about any part of the lesson, and the answer comes from its text only.') + '</h1>' +
-        '<p class="sub">' + T('اختاري ملخص محفوظ، أو الصقي نص الدرس هنا.', 'Pick a saved summary, or paste the lesson text here.') + '</p>' +
-        '<div class="opts">' +
-          '<button class="opt main" type="button" data-act="pick-lesson">' +
-            '<span class="oi">' + icon('book') + '</span>' +
-            '<span><b>' + T('من ملخص محفوظ', 'From a saved summary') + '</b><span class="d">' + T('من «ملخصاتي» في لخصلي', 'From «My summaries» in Lakhassly') + '</span></span>' +
-          '</button>' +
-          '<button class="opt" type="button" data-act="paste">' +
-            '<span class="oi">' + icon('text') + '</span>' +
-            '<span><b>' + T('الصق نص الدرس', 'Paste the lesson text') + '</b><span class="d">' + T('الدرس اللي شرحته زي ما هو', 'The lesson you taught, as it is') + '</span></span>' +
-          '</button>' +
-        '</div>' +
-        '<p class="hint">' + T('الإجابة من الدرس بس، وممكن تكون ناقصة لو الدرس مش مغطي السؤال.', 'Answers come from the lesson only, and may be incomplete when the lesson does not cover the question.') + '</p>' +
-      '</div>';
-  }
-
-  function lessonsScreen() {
-    var rows = S.lessons.map(function (lesson) {
-      return '<button class="item" type="button" data-act="use-lesson" data-id="' + lesson.id + '" data-title="' + esc(lesson.title) + '">' +
-        '<span class="oi">' + icon('book') + '</span>' +
-        '<span><b dir="auto">' + esc(lesson.title) + '</b><small>' + T('ملخص محفوظ', 'Saved summary') + '</small></span>' +
-        '<span class="chev">' + icon('chev') + '</span></button>';
-    }).join('');
-    return '' +
-      '<div class="view">' +
-        '<p class="tag">' + T('من ملخص محفوظ', 'From a saved summary') + '</p>' +
-        '<h1>' + T('اختاري الدرس.', 'Pick the lesson.') + '</h1>' +
-        (S.loading ? '<div class="load"><span class="spin"></span>' + T('ثواني.', 'One moment.') + '</div>' :
-          (S.lessons.length
-            ? '<div class="card list">' + rows + '</div>'
-            : '<div class="card empty">' + T('مفيش ملخصات محفوظة لسه. لخّصي درس في «لخصلي» الأول، أو الصقي نص الدرس هنا.', 'No saved summaries yet. Summarise a lesson in «Lakhassly» first, or paste the lesson text here.') + '</div>')) +
-        '<button class="btn ghost" type="button" data-act="paste">' + T('أو الصق نص الدرس', 'Or paste the lesson text') + '</button>' +
-        '<button class="alt" type="button" data-act="back">' + T('رجوع', 'Back') + '</button>' +
-      '</div>';
-  }
-
-  function pasteScreen() {
-    return '' +
-      '<div class="view">' +
-        '<p class="tag">' + T('نص الدرس', 'Lesson text') + '</p>' +
-        '<h1>' + T('الصق نص الدرس.', 'Paste the lesson.') + '</h1>' +
-        '<p class="sub">' + T('الأسئلة بتتجاب من النص ده بس.', 'Questions are answered from this text only.') + '</p>' +
-        '<textarea class="range" id="lesson-text" rows="10" placeholder="' + T('الصق نص الدرس هنا', 'Paste the lesson here') + '">' + esc(S.text) + '</textarea>' +
-        '<button class="btn" type="button" data-act="text-ready">' + T('كمّل', 'Continue') + '</button>' +
-        '<button class="alt" type="button" data-act="back">' + T('رجوع', 'Back') + '</button>' +
-      '</div>';
-  }
-
   function bubbles() {
+    if (!S.messages.length && !S.busy) {
+      return '<p class="empty">' + T(
+        'اسألي أي حاجة: سؤال في درس، أو سؤال عام. لو عندك ملف الدرس ارفعيه مع السؤال.',
+        'Ask anything: a question about a lesson, or a general question. If you have the lesson file, attach it with the question.'
+      ) + '</p>';
+    }
     return S.messages.map(function (message) {
       var cls = message.role === 'you' ? 'm u' : 'm a';
       return '<div class="' + cls + '" dir="auto">' + esc(message.text) + '</div>';
-    }).join('') + (S.busy ? '<div class="m a thinking" dir="auto"><span class="dots"></span>' + T('بيفكر…', 'Thinking…') + '</div>' : '');
+    }).join('') + (S.busy
+      ? '<div class="m a thinking" dir="auto"><span class="dots"></span>' + esc(S.status || T('بيفكر…', 'Thinking…')) + '</div>'
+      : '');
   }
 
-  function chatScreen() {
-    return '' +
-      '<div class="view">' +
-        '<p class="tag">' + T('اسأل عن الدرس', 'Ask about the lesson') + '</p>' +
-        '<h1>' + T('اسألي وأنا أجاوبك من الدرس.', 'Ask, and the answer comes from the lesson.') + '</h1>' +
-        '<div class="lesson-chip"><span>' + T('الدرس: ', 'Lesson: ') + '</span><b dir="auto">' + esc(S.lessonTitle || T('نص ملصوق', 'Pasted text')) + '</b>' +
-          '<button class="chip-change" type="button" data-act="restart">' + T('تغيير', 'Change') + '</button></div>' +
-        '<div class="msgs" id="msgs" aria-live="polite">' + (bubbles() || '<p class="empty">' + T('اسألي أول سؤال تحت.', 'Ask the first question below.') + '</p>') + '</div>' +
-        '<form class="ask" id="ask-form" autocomplete="off">' +
-          '<input class="range" id="askin" type="text" maxlength="500" value="' + esc(S.question) + '" placeholder="' + T('فين بتحصل عملية البناء الضوئي؟', 'Where does photosynthesis happen?') + '">' +
-          '<button class="btn" type="submit" id="ask-send"' + (S.busy ? ' disabled' : '') + '>' + T('اسألي', 'Ask') + '</button>' +
-        '</form>' +
-        '<p class="hint">' + T('الإجابة من الدرس بس، وممكن تكون ناقصة.', 'Answers come from the lesson only and may be incomplete.') + '</p>' +
-        '<p class="hint disclosure">' + T(
-          'السؤال ونص الدرس بيتبعتوا لخدمة ذكاء اصطناعي من جوجل عشان تجاوب، والخطة المجانية معناها إن جوجل ممكن تستخدم البيانات لتحسين خدماتها.',
-          'The question and the lesson text are sent to an AI service from Google to answer, and on the free plan Google may use that data to improve its services.'
-        ) + '</p>' +
-      '</div>';
+  function attachChip() {
+    if (!S.attach) return '';
+    return '<div class="lesson-chip"><span>' + T('الملف: ', 'File: ') + '</span><b dir="auto">' + esc(S.attachName) + '</b>' +
+      '<button class="chip-change" type="button" data-act="clear-attach">' + T('شيله', 'Remove') + '</button></div>';
   }
 
-  function icon(name) {
-    if (name === 'book') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/><path d="M4 5.5v15"/></svg>';
-    if (name === 'text') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h12M4 18h8"/></svg>';
-    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  function lessonChip() {
+    if (!S.lessonId) return '';
+    return '<div class="lesson-chip"><span>' + T('بتسألي عن: ', 'Asking about: ') + '</span><b dir="auto">' + esc(S.lessonTitle) + '</b>' +
+      '<button class="chip-change" type="button" data-act="clear-lesson">' + T('شيله', 'Remove') + '</button></div>';
   }
 
   function screen() {
-    if (S.screen === 'lessons') return lessonsScreen();
-    if (S.screen === 'paste') return pasteScreen();
-    if (S.screen === 'chat') return chatScreen();
-    return startScreen();
+    return '' +
+      '<div class="view">' +
+        '<p class="tag">' + T('اسأل', 'Ask') + '</p>' +
+        '<h1>' + T('اسألي أي حاجة، وأنا أجاوبك.', 'Ask anything and I will answer.') + '</h1>' +
+        '<p class="sub">' + T(
+          'اكتبي سؤالك، ولو عايزة الجواب من درس معيّن ارفعي الملف أو الصورة معاه.',
+          'Type your question, and if you want the answer from a lesson, attach the file or the photo with it.'
+        ) + '</p>' +
+        lessonChip() + attachChip() +
+        '<div class="msgs" id="msgs" aria-live="polite">' + bubbles() + '</div>' +
+        '<form class="ask" id="ask-form" autocomplete="off">' +
+          '<label class="sr" for="askin">' + T('اكتبي سؤالك', 'Type your question') + '</label>' +
+          '<input class="range" id="askin" type="text" maxlength="500" value="' + esc(S.question) + '" placeholder="' + T('اسألي أي حاجة…', 'Ask anything…') + '">' +
+          '<label class="ico attach" for="attach-file" title="' + T('ارفع ملف الدرس', 'Attach the lesson file') + '">' +
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5 12.3 19a4.2 4.2 0 0 1-6-6l8-8a2.8 2.8 0 0 1 4 4l-8 8a1.4 1.4 0 0 1-2-2l7.3-7.3"/></svg>' +
+            '<span class="sr">' + T('ارفع ملف الدرس', 'Attach the lesson file') + '</span>' +
+          '</label>' +
+          '<input id="attach-file" type="file" accept="application/pdf,.pdf,image/*" hidden>' +
+          '<button class="btn" type="submit" id="ask-send"' + (S.busy ? ' disabled' : '') + '>' + T('اسألي', 'Ask') + '</button>' +
+        '</form>' +
+        '<p class="hint disclosure">' + T(
+          'السؤال، والملف لو رفعتيه، بيتبعتوا لخدمة ذكاء اصطناعي من جوجل عشان تجاوب، والخطة المجانية معناها إن جوجل ممكن تستخدم البيانات لتحسين خدماتها.',
+          'The question, and the file if you attach one, are sent to an AI service from Google to answer, and on the free plan Google may use that data to improve its services.'
+        ) + '</p>' +
+      '</div>';
   }
 
   function render() {
     var host = $('#view');
     if (!host) return;
     host.innerHTML = screen();
+    var list = $('#msgs');
+    if (list) list.scrollTop = list.scrollHeight;
   }
 
-  /* ---------- actions ---------- */
-
   function rememberTyped() {
-    var area = $('#lesson-text');
-    if (area) S.text = area.value;
     var input = $('#askin');
     if (input) S.question = input.value;
   }
 
-  function loadLessons() {
-    S.screen = 'lessons';
-    S.loading = T('بجيب ملخصاتك…', 'Loading your summaries…');
-    render();
-    api('/api/lessons/').then(function (data) {
-      S.lessons = data.lessons || [];
-      S.loading = '';
-      render();
-    }).catch(function (error) {
-      S.loading = '';
-      render();
-      alert(error.message);
-    });
-  }
-
   function send(question) {
     var body = { question: question };
-    if (S.lessonId) body.lesson_id = S.lessonId;
-    else body.text = S.text;
     S.messages.push({ role: 'you', text: question });
     S.busy = true;
     S.question = '';
+    S.status = S.attach ? T('بنرفع الملف…', 'Uploading the file…') : T('بيفكر…', 'Thinking…');
     render();
-    var list = $('#msgs');
-    if (list) list.scrollTop = list.scrollHeight;
-    api('/api/lessons/ask/', { method: 'POST', body: body }).then(function (data) {
+
+    var prep;
+    if (S.attach && window.FMTY_UPLOAD) {
+      prep = window.FMTY_UPLOAD.send(S.attach, { base: cfg.base || '', csrf: CSRF }, function (pct) {
+        S.status = T('بنرفع الملف… ' + pct + '٪', 'Uploading the file… ' + pct + '%');
+        var line = $('.thinking');
+        if (line) line.textContent = S.status;
+      }).then(function (uploadId) {
+        S.status = T('بنقرا الملف وبنفكر…', 'Reading the file and thinking…');
+        var thinking = $('.thinking');
+        if (thinking) thinking.textContent = S.status;
+        body.upload_id = uploadId;
+        S.attach = null;
+        S.attachName = '';
+      });
+    } else {
+      if (S.lessonId) body.lesson_id = S.lessonId;
+      prep = Promise.resolve();
+    }
+
+    prep.then(function () {
+      return api('/api/lessons/ask/', { method: 'POST', body: body });
+    }).then(function (data) {
       S.busy = false;
+      S.status = '';
       S.messages.push({ role: 'app', text: data.answer });
       render();
-      var after = $('#msgs');
-      if (after) after.scrollTop = after.scrollHeight;
       var input = $('#askin');
       if (input) input.focus();
     }).catch(function (error) {
       S.busy = false;
+      S.status = '';
       S.messages.push({ role: 'app', text: error.message });
       render();
     });
@@ -232,28 +203,18 @@
     var button = event.target.closest('[data-act]');
     if (!button) return;
     var act = button.getAttribute('data-act');
-    if (act === 'pick-lesson') return loadLessons();
-    if (act === 'paste') { S.lessonId = null; S.lessonTitle = ''; S.screen = 'paste'; return render(); }
-    if (act === 'use-lesson') {
-      S.lessonId = Number(button.getAttribute('data-id'));
-      S.lessonTitle = button.getAttribute('data-title') || '';
-      S.screen = 'chat';
-      return render();
-    }
-    if (act === 'text-ready') {
-      rememberTyped();
-      if (S.text.trim().length < 40) {
-        S.messages = [];
-        return render();
-      }
-      S.screen = 'chat';
-      return render();
-    }
-    if (act === 'restart') {
-      S.screen = 'start'; S.messages = []; S.lessonId = null; S.lessonTitle = ''; S.text = ''; S.question = '';
-      return render();
-    }
-    if (act === 'back') { S.screen = 'start'; return render(); }
+    if (act === 'clear-attach') { S.attach = null; S.attachName = ''; return render(); }
+    if (act === 'clear-lesson') { S.lessonId = null; S.lessonTitle = ''; return render(); }
+  }
+
+  function onChange(event) {
+    if (event.target.id !== 'attach-file') return;
+    var file = event.target.files && event.target.files[0];
+    if (!file) return;
+    S.attach = file;
+    S.attachName = file.name;
+    event.target.value = '';
+    render();
   }
 
   function boot() {
@@ -261,8 +222,8 @@
     if (!host) return;
     host.addEventListener('click', onClick);
     host.addEventListener('submit', onSubmit);
+    host.addEventListener('change', onChange);
     host.addEventListener('input', function (event) {
-      if (event.target.id === 'lesson-text') S.text = event.target.value;
       if (event.target.id === 'askin') S.question = event.target.value;
     });
     var root = document.documentElement;
@@ -279,15 +240,11 @@
     document.addEventListener('fmty:lang', function () { rememberTyped(); render(); });
 
     if (cfg.lesson) {
-      // opened from a saved summary: that lesson is already chosen
+      // opened from a saved summary: that lesson is the context, without a screen to pick it
       S.lessonId = Number(cfg.lesson);
       api('/api/lessons/').then(function (data) {
         var found = (data.lessons || []).filter(function (item) { return item.id === S.lessonId; })[0];
-        if (found) {
-          S.lessonTitle = found.title;
-          S.screen = 'chat';
-          render();
-        }
+        if (found) { S.lessonTitle = found.title; render(); }
       }).catch(function () {});
     }
     render();

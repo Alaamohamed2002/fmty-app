@@ -70,6 +70,11 @@ class TextTooShort(ProcessingError):
     message = "النص قصير أوي عشان يتلخص. ابعت الدرس كامل أو صفحة كاملة."
 
 
+class UnsupportedFile(ProcessingError):
+    code = "unsupported_file"
+    message = "بنقرا صور وPDF بس. جرّب صورة أو ملف PDF."
+
+
 class TextTooLong(ProcessingError):
     code = "text_too_long"
     message = "النص طويل أوي. قسّمه على أكتر من محادثة."

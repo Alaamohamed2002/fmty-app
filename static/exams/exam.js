@@ -38,7 +38,10 @@
     not_approved: 'Approve the exam first, then the answer key can download.',
     last_question: 'The last question in the exam cannot be deleted.',
     pdf_unavailable: 'PDF download is not available on this server because the Arabic font file is missing.',
-    summary_required: 'Pick a summary from «My summaries» first.'
+    summary_required: 'Pick a summary from «My summaries» first.',
+    upload_missing: 'The upload expired. Attach the file again.',
+    upload_incomplete: 'The file did not finish uploading. Try again.',
+    lesson_required: 'Paste the lesson text or attach its file first.',
   };
 
   var S = {
@@ -46,6 +49,10 @@
     summaries: [],
     summaryId: null,
     text: '',
+    attach: null,
+    attachName: '',
+    uploadId: null,
+    status: '',
     types: KINDS.slice(),
     count: 10,
     difficulty: 'medium',
@@ -135,16 +142,16 @@
         '<h1>' + T('امتحان من درس شرحته، على قد مستوى العيال اللي عندك.', 'An exam from a lesson you taught, at the level of the class in front of you.') + '</h1>' +
         '<p class="sub">' + T('الأسئلة بتتولّد من نص الدرس بقواعد ثابتة على السيرفر بتاعنا، وبتراجعيها قبل ما تعتمديها.', 'Questions are built from the lesson text by fixed rules on our own server, and you review them before approving.') + '</p>' +
         '<div class="opts">' +
-          '<button class="opt main" type="button" data-act="pick-summary">' +
-            '<span class="oi">' + icon('book') + '</span>' +
-            '<span><b>' + T('من ملخص جاهز', 'From a saved summary') + '</b><span class="d">' + T('اختاري ملخص من «ملخصاتي» وأنا أطلع منه الأسئلة', 'Pick one of «My summaries» and the questions come from it') + '</span></span>' +
-          '</button>' +
-          '<button class="opt" type="button" data-act="paste-lesson">' +
+          '<button class="opt main" type="button" data-act="paste-lesson">' +
             '<span class="oi">' + icon('text') + '</span>' +
-            '<span><b>' + T('الصق نص الدرس', 'Paste the lesson') + '</b><span class="d">' + T('نص الدرس اللي شرحته، وأنا أطلع منه الأسئلة', 'The lesson text you taught, and the questions come from it') + '</span></span>' +
+            '<span><b>' + T('نص الدرس أو ملفه', 'The lesson text or its file') + '</b><span class="d">' + T('الصقي الدرس أو ارفعي الـPDF أو صورة الصفحة، وأنا أطلع الأسئلة منها', 'Paste the lesson or attach the PDF or a photo of the page, and the questions come from it') + '</span></span>' +
+          '</button>' +
+          '<button class="opt" type="button" data-act="pick-summary">' +
+            '<span class="oi">' + icon('book') + '</span>' +
+            '<span><b>' + T('من ملخص جاهز', 'From a saved summary') + '</b><span class="d">' + T('لو لخّصتي الدرس قبل كده في «لخصلي»', 'If you already summarised the lesson in «Lakhassly»') + '</span></span>' +
           '</button>' +
         '</div>' +
-        '<p class="hint">' + T('الصور والـPDF بيتقروا من «لخصلي» الأول، وبعدها تعملي الامتحان من الملخص.', 'Photos and PDFs are read in «Lakhassly» first, then you make the exam from the summary.') + '</p>' +
+        '<p class="hint">' + T('مش محتاج تمرّ على «لخصلي»: ارفعي الدرس هنا على طول.', 'You do not have to go through «Lakhassly»: attach the lesson here directly.') + '</p>' +
       '</div>';
   }
 
@@ -176,7 +183,14 @@
         '<h1>' + T('الصق نص الدرس.', 'Paste the lesson.') + '</h1>' +
         '<p class="sub">' + T('النص اللي شرحته في الحصة. الأسئلة بتتولد منه بس.', 'The text you taught in class. The questions come from it only.') + '</p>' +
         '<textarea class="range" id="lesson" rows="10" placeholder="' + T('الصق نص الدرس هنا', 'Paste the lesson here') + '">' + esc(S.text) + '</textarea>' +
-        '<button class="btn" type="button" data-act="lesson-ready">' + T('كمّل', 'Continue') + '</button>' +
+        '<label class="opt" style="margin-top:12px;min-height:54px" for="lesson-file">' +
+          '<span class="oi" style="width:38px;height:38px">' + icon('text') + '</span>' +
+          '<span><b style="font-size:14px">' + T('أو ارفعي ملف الدرس', 'Or attach the lesson file') + '</b>' +
+          '<span class="d">' + (S.attachName ? esc(S.attachName) : T('PDF أو صورة، أي حجم', 'PDF or a photo, any size')) + '</span></span>' +
+          '<input id="lesson-file" type="file" accept="application/pdf,.pdf,image/*" hidden>' +
+        '</label>' +
+        (S.status ? '<p class="hint status-line">' + esc(S.status) + '</p>' : '') +
+        '<button class="btn" type="button" data-act="lesson-ready"' + (S.busy ? ' disabled' : '') + '>' + T(S.busy ? 'بنرفع الملف…' : 'كمّل', S.busy ? 'Uploading…' : 'Continue') + '</button>' +
         '<button class="alt" type="button" data-act="back">' + T('رجوع', 'Back') + '</button>' +
       '</div>';
   }
@@ -373,6 +387,30 @@
     });
   }
 
+  function uploadLesson() {
+    var file = S.attach;
+    if (!file || !window.FMTY_UPLOAD) return;
+    S.busy = true;
+    S.status = T('بنرفع الملف…', 'Uploading the file…');
+    render();
+    window.FMTY_UPLOAD.send(file, { base: '', csrf: CSRF }, function (pct) {
+      S.status = T('بنرفع الملف… ' + pct + '٪', 'Uploading the file… ' + pct + '%');
+      var line = $('.status-line');
+      if (line) line.textContent = S.status;
+    }).then(function (uploadId) {
+      S.busy = false;
+      S.status = '';
+      S.uploadId = uploadId;
+      S.screen = 'setup';
+      render();
+    }).catch(function (error) {
+      S.busy = false;
+      S.status = '';
+      render();
+      toast(error.message);
+    });
+  }
+
   function generate() {
     var body = {
       source_kind: S.summaryId ? 'summary' : 'text',
@@ -382,6 +420,7 @@
       language: en() ? 'en' : 'ar'
     };
     if (S.summaryId) body.summary_id = S.summaryId;
+    else if (S.uploadId) body.upload_id = S.uploadId;
     else body.text = S.text;
     S.busy = true;
     S.loading = T('بجهّز الأسئلة…', 'Building the questions…');
@@ -461,7 +500,9 @@
     }
     if (act === 'lesson-ready') {
       rememberTyped();
-      if (S.text.trim().length < 40) return toast(T('الصقي نص الدرس كامل.', 'Paste the whole lesson.'));
+      if (S.attach) return uploadLesson();
+      if (S.text.trim().length < 40) return toast(T('الصقي نص الدرس كامل، أو ارفعي ملفه.', 'Paste the whole lesson, or attach its file.'));
+      S.uploadId = null;
       S.screen = 'setup';
       return render();
     }
@@ -548,6 +589,17 @@
     if (!host) return;
     host.addEventListener('click', onAction);
     host.addEventListener('input', onInput);
+    host.addEventListener('change', function (event) {
+      if (event.target.id !== 'lesson-file') return;
+      var file = event.target.files && event.target.files[0];
+      if (!file) return;
+      S.attach = file;
+      S.attachName = file.name;
+      S.uploadId = null;
+      S.text = '';
+      event.target.value = '';
+      render();
+    });
     var root = document.documentElement;
     var themeButton = $('#theme-toggle');
     if (themeButton) {

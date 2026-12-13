@@ -52,6 +52,9 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Pages were going out as plain HTML (19 KB for the landing page); gzip brings
+    # that to about 5 KB, which is the difference on a phone connection.
+    "django.middleware.gzip.GZipMiddleware",
     # Serves the collected static files straight from the app, so the host needs no
     # separate static server or nginx rule. It sits right after SecurityMiddleware
     # as its own docs require.

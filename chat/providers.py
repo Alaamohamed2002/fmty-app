@@ -36,6 +36,15 @@ SYSTEM_PROMPT = (
 )
 
 
+GENERAL_PROMPT = (
+    "أنت مساعد دراسي للطلاب. الطالب بيسأل سؤال عام من غير درس مرفق، فجاوب من معرفتك "
+    "العامة بدقة وبساطة. لو السؤال عن حاجة مش متأكد منها، قول إنك مش متأكد بدل ما تخترع. "
+    "جاوب بنفس لغة السؤال بالظبط: السؤال الإنجليزي يتجاوب عليه إنجليزي بس، والسؤال العربي "
+    "عربي بس، ومتخلطش اللغتين. اكتب عربي سليم من غير أخطاء إملائية، بأسلوب بسيط قصير "
+    "مناسب لطالب مدرسة."
+)
+
+
 class ChatError(Exception):
     code = "upstream"
     status = 502
@@ -117,7 +126,10 @@ def _call(key, payload):
 
 
 def build_prompt(lesson_text, question):
-    text = lesson_text or ""
+    """The lesson is optional: with none, the question is asked on its own."""
+    text = (lesson_text or "").strip()
+    if not text:
+        return f"سؤال الطالب:\n{question}"
     truncated = len(text) > MAX_LESSON_CHARS
     text = text[:MAX_LESSON_CHARS]
     prompt = f"نص الدرس:\n{text}\n\nسؤال الطالب:\n{question}"
@@ -133,8 +145,9 @@ def answer(lesson_text, question):
         logger.warning("GEMINI_API_KEY is empty: the lesson chat cannot run")
         raise KeyMissing()
 
+    has_lesson = bool((lesson_text or "").strip())
     payload = {
-        "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "system_instruction": {"parts": [{"text": SYSTEM_PROMPT if has_lesson else GENERAL_PROMPT}]},
         "contents": [{"role": "user", "parts": [{"text": build_prompt(lesson_text, question)}]}],
         "generationConfig": {"temperature": 0.3, "maxOutputTokens": 500},
     }

@@ -27,6 +27,7 @@
 <noscript><p class="demo">الصفحة محتاجة جافاسكريبت. / This page needs JavaScript.</p></noscript>
 <script>window.FMTY_LESSON_CHAT = { base: "", csrf: "{{ csrf_token }}", lesson: "{{ request.GET.lesson|default:'' }}" };</script>
 <script src="{% static 'lakhli/i18n.js' %}" defer></script>
+<script src="{% static 'upload-slices.js' %}" defer></script>
 <script src="{% static 'chat/chat.js' %}" defer></script>
 </body>
 </html>

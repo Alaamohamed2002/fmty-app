@@ -43,6 +43,34 @@ class CreateTests(ExamApiTestCase):
     def test_an_exam_is_built_from_pasted_lesson_text(self):
         response = self.create_exam()
         self.assertEqual(response.status_code, 201)
+
+    def test_an_exam_is_built_straight_from_an_uploaded_pdf(self):
+        """No لخصلي step: the file is the lesson."""
+        import pathlib as _path
+
+        from lakhli.models import PendingUpload
+
+        pdf_bytes = (_path.Path(__file__).parent.parent / "lakhli" / "tests_fixtures" / "lesson.pdf").read_bytes()
+        created = self.client.post(
+            reverse("lakhli_upload_create"),
+            data=json.dumps({"filename": "lesson.pdf", "total_bytes": len(pdf_bytes)}),
+            content_type="application/json",
+        ).json()
+        token = created["upload_id"]
+        offset = 0
+        while offset < len(pdf_bytes):
+            piece = pdf_bytes[offset:offset + created["chunk_size"]]
+            answer = self.client.post(
+                reverse("lakhli_upload_chunk", args=[token]) + f"?offset={offset}",
+                data=piece,
+                content_type="application/octet-stream",
+            )
+            offset = answer.json()["received"]
+
+        response = self.create_exam(text="", upload_id=token)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertGreater(len(response.json()["exam"]["questions"]), 0)
+        self.assertFalse(PendingUpload.objects.filter(token=token).exists())
         exam = response.json()["exam"]
         self.assertEqual(exam["status"], "draft")
         self.assertEqual(len(exam["questions"]), 10)

@@ -19,7 +19,9 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from lakhli.models import SavedSummary
+from lakhli import processing as lakhli_processing
+from lakhli import readers
+from lakhli.models import PendingUpload, SavedSummary
 
 from . import providers
 
@@ -106,25 +108,39 @@ def ask(request, lesson_id=None):
     if len(question) > providers.MAX_QUESTION_CHARS:
         return _error("question_too_long", "السؤال طويل أوي. اختصريه شوية.", 400)
 
+    upload_id = str(data.get("upload_id") or "").strip()
+    pending = None
+    if upload_id:
+        pending = PendingUpload.objects.filter(token=upload_id, user=request.user).first()
+        if pending is None:
+            return _error("upload_missing", "الرفع مش موجود. جرّبي ترفعي الملف تاني.", 404)
+        if pending.received_bytes < pending.total_bytes:
+            return _error(
+                "upload_incomplete", "الملف لسه بيترفع. استني لحد ما يخلص.", 409
+            )
+
     wanted = lesson_id if lesson_id is not None else data.get("lesson_id")
-    if wanted:
+    if pending is not None:
+        try:
+            lesson_text, _kind = readers.text_from_pending(pending)
+        except lakhli_processing.ProcessingError as error:
+            return _error(error.code, error.message, 400)
+        finally:
+            pending.discard()
+    elif wanted:
         # a lesson that is not this account's answers exactly like one that does not exist
         lesson = SavedSummary.objects.filter(pk=wanted, owner=request.user).first()
         if lesson is None:
             return _error("not_found", "مفيش ملخص بالرقم ده عندك.", 404)
         lesson_text = lesson.text
     else:
+        # A question with nothing attached is a general question, answered on its own.
         lesson_text = str(data.get("text") or "").strip()
-        if not lesson_text:
-            return _error("lesson_required", "اختاري ملخص محفوظ أو الصقي نص الدرس الأول.", 400)
-        if len(lesson_text) < MIN_LESSON_CHARS:
+        if lesson_text and len(lesson_text) < MIN_LESSON_CHARS:
             return _error("lesson_too_short", "النص قصير أوي. الصقي الدرس كامل.", 400)
         if len(lesson_text) > MAX_PASTED_CHARS:
-            return _error(
-                "lesson_too_long",
-                "النص طويل أوي. الصقي جزء من الدرس، أو لخّصيه الأول في لخصلي.",
-                400,
-            )
+            # a long lesson is sampled rather than refused
+            lesson_text = lakhli_processing.sample_long_text(lesson_text)
 
     if questions_used(request.user) >= QUESTIONS_PER_HOUR:
         return _error(

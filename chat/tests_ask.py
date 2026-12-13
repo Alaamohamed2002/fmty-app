@@ -238,10 +238,26 @@ class InputTests(ChatTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["error"], "question_too_long")
 
-    def test_no_lesson_chosen_and_nothing_pasted_is_refused(self):
-        response = self.ask(lesson_id=None)
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["error"], "lesson_required")
+    def test_a_question_with_no_lesson_is_answered_as_a_general_question(self):
+        """Nothing attached is not an error: it is a general question, asked on its own."""
+        calls = []
+
+        def fake_post(url, headers, body, timeout):
+            calls.append(body)
+            return provider_reply("باريس هي عاصمة فرنسا.")
+
+        with self.settings(GEMINI_API_KEY="test-key"):
+            providers._post = fake_post
+            try:
+                response = self.ask(lesson_id=None, question="إيه هي عاصمة فرنسا؟")
+            finally:
+                providers._post = _real_post
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(response.json()["answer"].strip())
+        sent = calls[0]
+        # the general prompt is used, and no lesson text is put in front of the question
+        self.assertIn("معرفتك", sent["system_instruction"]["parts"][0]["text"])
+        self.assertNotIn("نص الدرس", sent["contents"][0]["parts"][0]["text"])
 
     def test_a_tiny_pasted_text_is_refused(self):
         response = self.ask(text="البناء الضوئي مهم.")

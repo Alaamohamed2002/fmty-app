@@ -14,7 +14,9 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from chat.providers import ChatError
-from lakhli.models import SavedSummary
+from lakhli import processing as lakhli_processing
+from lakhli import readers
+from lakhli.models import PendingUpload, SavedSummary
 
 from . import ai, generate, pdf
 from .models import Exam, Question
@@ -186,6 +188,15 @@ def exam_create(request):
     except generate.ExamError as exc:
         return error(exc.code, exc.message)
 
+    pending = None
+    upload_id = str(data.get("upload_id") or "").strip()
+    if upload_id:
+        pending = PendingUpload.objects.filter(token=upload_id, user=request.user).first()
+        if pending is None:
+            return error("upload_missing", "الرفع مش موجود. جرّبي ترفعي الملف تاني.", status=404)
+        if pending.received_bytes < pending.total_bytes:
+            return error("upload_incomplete", "الملف لسه بيترفع. استني لحد ما يخلص.", status=409)
+
     summary = None
     if source_kind == "summary":
         try:
@@ -197,9 +208,21 @@ def exam_create(request):
             return error("not_found", "مفيش ملخص بالرقم ده عندك.", status=404)
         lesson_text = summary.text
         title = summary.title
+    elif pending is not None:
+        # a PDF or a photo straight into the exam, without going through لخصلي
+        try:
+            lesson_text, _kind = readers.text_from_pending(pending)
+        except lakhli_processing.ProcessingError as exc:
+            return error(exc.code, exc.message)
+        finally:
+            pending.discard()
+        title = title_from_text(lesson_text) if lesson_text else "امتحان"
     else:
         lesson_text = (data.get("text") or "").strip()
         title = title_from_text(lesson_text) if lesson_text else "امتحان"
+
+    if not lesson_text:
+        return error("lesson_required", "الصقي نص الدرس أو ارفعي ملفه الأول.")
 
     # the model first, at the level the teacher asked for; the rules-based generator
     # when the key is missing or the answer is not usable, and the page says which one ran
