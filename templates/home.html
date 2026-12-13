@@ -110,6 +110,7 @@
       <a href="#how">إزاي بيشتغل</a>
       <a href="{% url 'lakhli_page' %}">لخصلي</a>
       <a href="{% url 'ask_page' %}">اشرحلي</a>
+      <a href="{% url 'notes_page' %}">النوتس</a>
       <a href="#about">عننا</a>
     </nav>
 
@@ -143,10 +144,10 @@
     <a href="#features">المميزات</a>
     <a href="#how">إزاي بيشتغل</a>
     <a href="#features">لخصلي</a>
+    <a href="{% url 'notes_page' %}">النوتس</a>
     <a href="#about">عننا</a>
     <a href="#contact">تواصل</a>
 {% if user.is_authenticated %}
-    <span class="menu-name"><span data-lang="ar">أهلاً</span><span data-lang="en" hidden>Hi</span> {{ user.name }}</span>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">خروج</button></form>
 {% else %}
     <a href="{% url 'login' %}">دخول</a>
@@ -294,7 +295,7 @@
           <h2>ناقصك إيه في يومك؟</h2>
           <p>احكي لنا عن أداة نفسك تلاقيها هنا.</p>
         </div>
-        <a class="button linebtn" href="contact">ابعت لنا
+        <a class="button linebtn" href="{% url 'feedback_page' %}">ابعت لنا
           <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
         </a>
       </div>
@@ -318,7 +319,7 @@
         <a href="#contact">تواصل</a>
         <a href="{% url 'notes_page' %}">النوتس</a>
         <a href="{% url 'feedback_page' %}">رأيك يهمنا</a>
-        <a href="privacy">الخصوصية</a>
+        <a href="{% url 'privacy_page' %}">الخصوصية</a>
       </nav>
     </div>
     <div class="foot-base">

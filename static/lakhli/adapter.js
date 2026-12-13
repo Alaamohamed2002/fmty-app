@@ -22,8 +22,9 @@
     not_available: 'Asking questions about a summary is not connected yet.',
     unsupported_file: 'For now we only read PDFs. Photos are not connected yet.',
     pdf_no_text: 'We could not read any words from those pages. Try a clearer photo, a closer page, or paste the text.',
-    pdf_too_large: 'That file is too big. The limit is 15 MB.',
-    pdf_too_many_pages: 'Too many pages. Pick the pages you need (20 at most).',
+    file_too_large: 'That file is bigger than we can take right now.',
+    upload_missing: 'The upload expired. Please send the file again.',
+    upload_incomplete: 'The file did not finish uploading. Try again.',
     pdf_locked: 'That PDF is locked with a password, so we cannot read it.',
     pdf_unreadable: 'That file is not readable as a PDF. Try again or paste the text.',
     text_too_short: 'The text is too short to summarise. Send the whole lesson or a full page.',
@@ -68,6 +69,47 @@
         }
         return data;
       });
+    });
+  }
+
+  /* A PDF of any size: sliced into pieces the server can take one at a time, so a
+     slow connection never has to hold one huge request open. */
+  function uploadInSlices(file, onProgress) {
+    return api('/lakhli/uploads/', {
+      method: 'POST',
+      body: {
+        filename: file.name,
+        content_type: file.type || 'application/pdf',
+        total_bytes: file.size
+      }
+    }).then(function (created) {
+      var size = created.chunk_size || 2 * 1024 * 1024;
+      var id = created.upload_id;
+      var sent = 0;
+      function next() {
+        if (sent >= file.size) return Promise.resolve(id);
+        var slice = file.slice(sent, Math.min(sent + size, file.size));
+        return fetch((cfg.base || '') + '/lakhli/uploads/' + id + '/chunk/?offset=' + sent, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': CSRF, 'Content-Type': 'application/octet-stream', Accept: 'application/json' },
+          credentials: 'same-origin',
+          body: slice
+        }).then(function (response) {
+          return response.json().catch(function () { return {}; }).then(function (data) {
+            if (!response.ok) {
+              var englishMessage = english() ? ERR_EN[data.error] : null;
+              var error = new Error(englishMessage || data.message || say('الرفع ما كملش. جرّبي تاني.', 'The upload did not finish. Try again.'));
+              error.code = data.error;
+              error.status = response.status;
+              throw error;
+            }
+            sent = data.received;
+            if (onProgress) onProgress(Math.round(sent / file.size * 100));
+            return next();
+          });
+        });
+      }
+      return next();
     });
   }
 
@@ -139,11 +181,17 @@
       })
         .then(function (created) {
           lastConversation = created.conversation.id;
-          if (isPdf || isImages) {
+          if (isPdf) {
+            return uploadInSlices(req.files[0], req.onProgress).then(function (uploadId) {
+              return api('/lakhli/conversations/' + lastConversation + '/messages/', {
+                method: 'POST',
+                body: { upload_id: uploadId, length: LENGTH_ASK[req.length] || 'medium' }
+              });
+            });
+          }
+          if (isImages) {
             var form = new FormData();
-            if (isPdf) form.append('file', req.files[0]);
-            else req.files.forEach(function (file) { form.append('file', file); });
-            form.append('pages', req.mode === 'all' ? '' : (req.pages || []).join(','));
+            req.files.forEach(function (file) { form.append('file', file); });
             form.append('length', LENGTH_ASK[req.length] || 'medium');
             return api('/lakhli/conversations/' + lastConversation + '/messages/', {
               method: 'POST',

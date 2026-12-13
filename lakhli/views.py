@@ -6,6 +6,7 @@ scoped to that account (see ``selectors``). Responses carry what is real and wha
 a placeholder, so the interface never has to guess.
 """
 import json
+import shutil
 from functools import wraps
 
 from django.http import JsonResponse
@@ -15,9 +16,12 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import extraction, ocr, processing, selectors
-from .models import Conversation, Length, Message, SavedSummary
+from .models import Conversation, Length, Message, PendingUpload, SavedSummary
 
 TITLE_FROM_MESSAGE = 60
+
+# One slice of a chunked upload. Small enough to pass any proxy in front of the app.
+UPLOAD_CHUNK = 2 * 1024 * 1024
 
 
 def title_from_text(text):
@@ -173,6 +177,72 @@ def conversation_detail(request, pk):
 
 @api_login_required
 @require_POST
+def upload_create(request):
+    """Start a chunked upload. The file itself arrives in slices after this."""
+    data = payload(request) or {}
+    try:
+        total = int(data.get("total_bytes") or 0)
+    except (TypeError, ValueError):
+        total = 0
+    if total <= 0:
+        return error("upload_empty", "الملف فاضي.")
+    if total > extraction.MAX_BYTES:
+        return error(
+            "file_too_large",
+            "الملف أكبر من المساحة المتاحة. جرّبي ملف أصغر.",
+            max_bytes=extraction.MAX_BYTES,
+        )
+
+    PendingUpload.prune()
+    row = PendingUpload(
+        user=request.user,
+        filename=(data.get("filename") or "upload.pdf")[:255],
+        content_type=(data.get("content_type") or "")[:120],
+        total_bytes=total,
+    )
+    row.path = str(PendingUpload.directory() / row.token)
+    with open(row.path, "wb"):
+        pass
+    row.save()
+    return JsonResponse(
+        {"upload_id": row.token, "chunk_size": UPLOAD_CHUNK, "max_bytes": extraction.MAX_BYTES},
+        status=201,
+    )
+
+
+@api_login_required
+@require_POST
+def upload_chunk(request, token):
+    """Append one slice. The client sends the offset it believes it is at."""
+    row = PendingUpload.objects.filter(token=token, user=request.user).first()
+    if row is None:
+        return error("upload_missing", "الرفع مش موجود. ابدئي ترفعي من جديد.", status=404)
+
+    try:
+        offset = int(request.GET.get("offset", row.received_bytes))
+    except (TypeError, ValueError):
+        return error("bad_offset", "الطلب مش مظبوط.")
+
+    if offset != row.received_bytes:
+        return JsonResponse(
+            {"error": "offset_mismatch", "received": row.received_bytes}, status=409
+        )
+
+    chunk = request.body
+    if not chunk:
+        return error("chunk_empty", "الجزء اللي وصل فاضي.")
+    if row.received_bytes + len(chunk) > row.total_bytes:
+        return error("file_too_large", "الملف أكبر من الحجم اللي اتفقنا عليه.")
+
+    with row.open_for_write() as handle:
+        handle.write(chunk)
+    row.received_bytes += len(chunk)
+    row.save(update_fields=["received_bytes"])
+    return JsonResponse({"received": row.received_bytes, "total": row.total_bytes})
+
+
+@api_login_required
+@require_POST
 def conversation_messages(request, pk):
     conversation = selectors.conversation_for(request.user, pk)
     if conversation is None:
@@ -181,12 +251,42 @@ def conversation_messages(request, pk):
     data = payload(request)
     uploads = request.FILES.getlist("file")
     upload = uploads[0] if uploads else None
-    if data is None and upload is None:
+    pending = None
+    upload_id = (data or {}).get("upload_id")
+    if upload_id:
+        pending = PendingUpload.objects.filter(token=str(upload_id), user=request.user).first()
+        if pending is None:
+            return error("upload_missing", "الرفع مش موجود. جرّبي ترفعي الملف تاني.", status=404)
+        if pending.received_bytes < pending.total_bytes:
+            return error(
+                "upload_incomplete",
+                "الملف لسه بيترفع. استني لحد ما يخلص.",
+                status=409,
+                received=pending.received_bytes,
+                total=pending.total_bytes,
+            )
+    if data is None and upload is None and pending is None:
         return error("bad_json", "الطلب مش مظبوط.")
 
     source_kind = None
     text = ""
-    if upload is not None:
+    if pending is not None:
+        name = (pending.filename or "").lower()
+        try:
+            if name.endswith(".pdf") or "pdf" in (pending.content_type or ""):
+                try:
+                    text, _used = extraction.extract_pdf_text(pending.path, None)
+                except processing.PdfNoText:
+                    text, _used = ocr.ocr_pdf_pages(pending.path, None)
+                source_kind = Conversation.SourceKind.PDF
+            else:
+                return error("unsupported_file", "بنقرا صور وPDF بس. جرّب صورة أو ملف PDF.")
+        except processing.ProcessingError as exc:
+            return error(exc.code, exc.message)
+        finally:
+            # the file has been read; nothing of it is kept
+            pending.discard()
+    elif upload is not None:
         # Everything here is read in memory and dropped: no file is kept.
         pages = extraction.parse_pages(data.get("pages") if data else None)
         name = (upload.name or "").lower()
@@ -227,8 +327,10 @@ def conversation_messages(request, pk):
     except processing.ProcessingError as exc:
         return error(exc.code, exc.message)
 
+    # The conversation keeps a readable label, not a whole book: the summary is what
+    # matters afterwards, and a 900-page document has no place in a chat row.
     user_message = Message.objects.create(
-        conversation=conversation, role=Message.Role.USER, text=text
+        conversation=conversation, role=Message.Role.USER, text=text[:1200]
     )
     reply = Message.objects.create(
         conversation=conversation,

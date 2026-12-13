@@ -16,6 +16,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 from django.conf import settings
@@ -29,7 +30,8 @@ from .processing import (
 )
 
 MAX_IMAGES = 5
-MAX_OCR_PAGES = 5
+MAX_OCR_PAGES = 12
+OCR_TIME_BUDGET_S = 110
 OCR_TIMEOUT = 60
 MAX_IMAGE_BYTES = 12 * 1024 * 1024
 LANGUAGES = ("ara", "eng")
@@ -76,8 +78,14 @@ def ocr_image_bytes(data):
     return " ".join(result.stdout.decode("utf-8", "ignore").split())
 
 
-def ocr_pdf_pages(data, pages=None):
-    """Render the chosen pages of a scanned PDF and read them. Nothing is kept."""
+def ocr_pdf_pages(data, pages=None, budget_s=None):
+    """Render pages of a scanned PDF and read them. Nothing is kept.
+
+    ``data`` is bytes or a path. A path is used in place, so a very large upload is
+    never loaded into memory just to be rasterised page by page. Reading stops when
+    the time budget runs out, and the pages read so far are returned.
+    """
+    deadline = time.monotonic() + (budget_s or OCR_TIME_BUDGET_S)
     if shutil.which("pdftoppm") is None:
         raise OcrUnavailable("poppler")
     if missing_languages():
@@ -85,15 +93,21 @@ def ocr_pdf_pages(data, pages=None):
 
     workdir = tempfile.mkdtemp(prefix="fmty-ocr-")
     try:
-        source = Path(workdir) / "in.pdf"
-        source.write_bytes(data)
+        if isinstance(data, (bytes, bytearray)):
+            source = Path(workdir) / "in.pdf"
+            source.write_bytes(data)
+        else:
+            source = Path(data)
 
         wanted = pages[:MAX_OCR_PAGES] if pages else list(range(1, MAX_OCR_PAGES + 1))
         if pages and len(pages) > MAX_OCR_PAGES:
             raise PdfTooManyPages()
 
         chunks = []
+        used = []
         for number in wanted:
+            if time.monotonic() > deadline:
+                break
             prefix = Path(workdir) / f"page-{number}"
             result = _run(
                 [
@@ -106,6 +120,7 @@ def ocr_pdf_pages(data, pages=None):
                 continue
             try:
                 chunks.append(ocr_image_bytes(image.read_bytes()))
+                used.append(number)
             except OcrUnavailable:
                 raise
             finally:
@@ -114,7 +129,7 @@ def ocr_pdf_pages(data, pages=None):
         text = " ".join(chunk for chunk in chunks if chunk)
         if len(text.split()) < MIN_WORDS:
             raise PdfNoText()
-        return text, wanted
+        return text, used
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 

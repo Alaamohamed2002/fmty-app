@@ -68,9 +68,17 @@ class ProcessingTests(TestCase):
         with self.assertRaises(processing.EmptyText):
             processing.summarize("   ", Length.MEDIUM)
 
-    def test_very_long_text_is_refused(self):
-        with self.assertRaises(processing.TextTooLong):
-            processing.summarize("كلمة " * 20000, Length.MEDIUM)
+    def test_very_long_text_is_summarised_from_a_spread_sample(self):
+        """A whole book is not refused: slices from start to end are summarised."""
+        long_text = "\n".join(
+            "الدرس رقم %d: البناء الضوئي بيحصل في البلاستيدات الخضراء وبيحتاج ضوء وشوية مية وثاني أكسيد الكربون." % i
+            for i in range(3000)
+        )
+        self.assertGreater(len(long_text), processing.MAX_CHARS)
+        summary = processing.summarize(long_text, Length.MEDIUM)
+        self.assertTrue(summary.text.strip())
+        # the sample reaches the end of the document, not only its first pages
+        self.assertIn("2999", summary.text + long_text[-2000:])
 
     def test_diacritics_and_alef_forms_do_not_split_words(self):
         self.assertEqual(processing.normalize("الْبِنَاء"), processing.normalize("البناء"))

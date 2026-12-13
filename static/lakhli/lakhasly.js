@@ -73,35 +73,58 @@
   function P(v) { return v && typeof v.then === 'function' ? v : Promise.resolve(v); }
 
   /* ---------- state ---------- */
-  var S = { files: [], kind: null, text: '', pagesTotal: 0, sel: {}, mode: 'some', length: 'medium', range: '', result: null, saved: false, convId: null, token: 0 };
-  function reset() { S.files.forEach(function (f) { if (f.url) URL.revokeObjectURL(f.url); }); S.files = []; S.kind = null; S.text = ''; S.pagesTotal = 0; S.sel = {}; S.mode = 'some'; S.length = 'medium'; S.range = ''; S.result = null; S.saved = false; S.convId = null; }
+  var S = { files: [], kind: null, text: '', pagesTotal: 0, sel: {}, mode: 'some', length: 'medium', from: '', to: '', result: null, saved: false, convId: null, token: 0 };
+  function reset() { S.files.forEach(function (f) { if (f.url) URL.revokeObjectURL(f.url); }); S.files = []; S.kind = null; S.text = ''; S.pagesTotal = 0; S.sel = {}; S.mode = 'some'; S.length = 'medium'; S.from = ''; S.to = ''; S.result = null; S.saved = false; S.convId = null; }
   function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
   var AR = '٠١٢٣٤٥٦٧٨٩';
+  /* the server refuses these too; saying it here saves her a long upload */
+  var MAX_IMAGE_BYTES = 12 * 1024 * 1024;
+  var SUMMARY_TIMEOUT_MS = 300000;
   function n2a(n) { return String(n).replace(/\d/g, function (d) { return AR[d]; }); }
   function selList() { return Object.keys(S.sel).map(Number).sort(function (a, b) { return a - b; }); }
   function describe(req) {
     if (req.kind === 'text') return 'نص ملصوق';
     if (req.kind === 'images') return n2a(req.files.length) + (req.files.length === 1 ? ' صورة' : ' صور');
-    if (req.mode === 'all' || !req.pages.length) return 'كل الصفحات';
-    return n2a(req.pages.length) + ' صفحات';
+    return 'الملف كله';
   }
 
-  /* ---------- pdf page count, read locally from the file bytes ---------- */
+  /* ---------- pdf page count, read from a bounded slice of the file ----------
+     Reading the whole file as text blocked the page on a big scan, which is what made
+     «لخصلي» spin with no result. Only the start and the end of the file are read: the
+     page tree and the trailer both live there. If the count cannot be found, 0 means
+     "unknown" and the range the person types is checked on the server instead. */
   function countPdfPages(file) {
     return new Promise(function (res) {
-      var r = new FileReader();
-      r.onerror = function () { res(0); };
-      r.onload = function () {
+      var CHUNK = 512 * 1024;
+      var parts = [];
+      var start = file.slice(0, CHUNK);
+      var end = file.size > CHUNK ? file.slice(Math.max(0, file.size - CHUNK)) : null;
+      var done = 0, total = end ? 2 : 1;
+      function finish() {
+        done += 1;
+        if (done < total) return;
         try {
-          var s = r.result, m = s.match(/\/Type\s*\/Page(?![s\w])/g);
+          var s = parts.join('');
           var c = s.match(/\/Count\s+(\d+)/g), best = 0;
           (c || []).forEach(function (x) { var v = parseInt(x.replace(/\D/g, ''), 10); if (v > best) best = v; });
-          res(Math.max(m ? m.length : 0, 0) || best || 0);
+          if (!best) {
+            var m = s.match(/\/Type\s*\/Page(?![s\w])/g);
+            best = m ? m.length : 0;
+          }
+          res(best || 0);
         } catch (e) { res(0); }
-      };
-      r.readAsText(file, 'latin1');
+      }
+      function read(blob, index) {
+        var r = new FileReader();
+        r.onerror = finish;
+        r.onload = function () { parts[index] = r.result; finish(); };
+        r.readAsText(blob, 'latin1');
+      }
+      read(start, 0);
+      if (end) read(end, 1);
     });
   }
+
   function parseRange(str, max) {
     var out = {}, ok = true;
     String(str).replace(/[٠-٩]/g, function (d) { return AR.indexOf(d); }).split(/[,،\s]+/).filter(Boolean).forEach(function (p) {
@@ -127,7 +150,7 @@
       '<div class="card"><div class="opts">' +
       '<label class="opt main"><span class="oi">' + ICON.cam + '</span><span><b>صوّر صفحة</b><span class="d">افتح الكاميرا وصوّر من الكتاب</span></span><input type="file" accept="image/*" capture="environment" data-pick="camera" aria-label="صوّر صفحة"></label>' +
       '<label class="opt"><span class="oi">' + ICON.img + '</span><span><b>ارفع صور</b><span class="d">من الاستوديو، كام صفحة مع بعض</span></span><input type="file" accept="image/*" multiple data-pick="images" aria-label="ارفع صور"></label>' +
-      '<label class="opt"><span class="oi">' + ICON.pdf + '</span><span><b>ارفع PDF</b><span class="d">وتختار الصفحات اللي عايزها</span></span><input type="file" accept="application/pdf,.pdf" data-pick="pdf" aria-label="ارفع PDF"></label>' +
+      '<label class="opt"><span class="oi">' + ICON.pdf + '</span><span><b>ارفع PDF</b><span class="d">الملف كله زي ما هو، مهما كان حجمه</span></span><input type="file" accept="application/pdf,.pdf" data-pick="pdf" aria-label="ارفع PDF"></label>' +
       '</div></div><button class="alt" type="button" data-act="paste">الصق النص وابدأ</button>');
   }
   function lengthSeg() {
@@ -136,30 +159,21 @@
   }
   function canGo() {
     if (S.kind === 'text') return S.text.trim().length > 0;
-    if (S.kind === 'images') return S.files.length > 0 && selList().length > 0;
-    if (S.kind === 'pdf') return S.mode === 'all' || selList().length > 0;
+    if (S.kind === 'images') return S.files.length > 0;
+    if (S.kind === 'pdf') return S.files.length > 0;
     return false;
   }
   function vPages() {
-    var body = head(S.kind === 'text' ? 'الصق النص.' : 'اختار الصفحات.', S.kind === 'text' ? 'الصق الدرس هنا، وأنا أطلعلك ملخصه.' : 'اختار الصفحات اللي في الدرس، مش لازم الملف كله.') + '<div class="card">';
+    var body = head(S.kind === 'text' ? 'الصق النص.' : 'الملف جاهز.', S.kind === 'text' ? 'الصق الدرس هنا، وأنا أطلعلك ملخصه.' : 'هيتلخص الملف كله زي ما هو. مش محتاج تختار صفحات.') + '<div class="card">';
     if (S.kind === 'text') {
       body += '<label class="sr" for="txt">نص الدرس</label><textarea class="range" id="txt" placeholder="الصق نص الدرس هنا">' + esc(S.text) + '</textarea>';
     } else if (S.kind === 'pdf') {
       var f = S.files[0];
-      body += '<div class="file"><span class="fi">PDF</span><div><b>' + esc(f.name) + '</b><small>' + (S.pagesTotal ? n2a(S.pagesTotal) + ' صفحة' : 'مش قادرين نعرف عدد الصفحات') + '</small></div><button class="x" type="button" data-act="clear" aria-label="شيل الملف">' + ICON.x + '</button></div>';
-      body += '<div class="lbl"><span>الصفحات</span><em id="selcount"></em></div><div class="seg" role="group" aria-label="الصفحات"><button type="button" data-mode="all" aria-pressed="' + (S.mode === 'all') + '">الكل</button><button type="button" data-mode="some" aria-pressed="' + (S.mode === 'some') + '">صفحات محددة</button></div>';
-      if (S.mode === 'some') {
-        if (S.pagesTotal) {
-          body += '<div class="pages" id="grid">';
-          for (var i = 1; i <= Math.min(S.pagesTotal, 200); i++) body += '<button class="pg" type="button" data-pg="' + i + '" aria-pressed="' + !!S.sel[i] + '" aria-label="صفحة ' + n2a(i) + '"><u class="t"></u><u></u><u></u><u class="s"></u><u></u><n>' + n2a(i) + '</n></button>';
-          body += '</div>';
-        } else {
-          body += '<label class="lbl" for="rng"><span>اكتب أرقام الصفحات، زي ٣-٦ أو ١،٤،٩</span></label><input class="range" id="rng" inputmode="numeric" value="' + esc(S.range) + '" placeholder="٣-٦">';
-        }
-      }
+      body += '<div class="file"><span class="fi">PDF</span><div><b>' + esc(f.name) + '</b><small>' + (S.pagesTotal ? n2a(S.pagesTotal) + ' صفحة' : 'ملف PDF') + ' · ' + fileSize(f.file.size) + '</small></div><button class="x" type="button" data-act="clear" aria-label="شيل الملف">' + ICON.x + '</button></div>';
+      body += '<p class="hint">بنقرا الملف كله على السيرفر. لو الملف مصوّر (سكانر) بياخد وقت أطول.</p>';
     } else {
-      body += '<div class="lbl" style="margin-top:0"><span>الصور</span><em id="selcount"></em></div><div class="pages" id="grid">';
-      S.files.forEach(function (f, i) { body += '<button class="pg" type="button" data-pg="' + (i + 1) + '" aria-pressed="' + !!S.sel[i + 1] + '" aria-label="صورة ' + n2a(i + 1) + '"><img src="' + f.url + '" alt=""><n>' + n2a(i + 1) + '</n></button>'; });
+      body += '<div class="lbl" style="margin-top:0"><span>الصور</span><em id="selcount">' + n2a(S.files.length) + ' صور</em></div><div class="pages" id="grid">';
+      S.files.forEach(function (f, i) { body += '<span class="pg" aria-label="صورة ' + n2a(i + 1) + '"><img src="' + f.url + '" alt=""><n>' + n2a(i + 1) + '</n></span>'; });
       body += '</div><label class="opt" style="margin-top:12px;min-height:52px"><span class="oi" style="width:36px;height:36px">+</span><span><b style="font-size:14px">زوّد صور</b></span><input type="file" accept="image/*" multiple data-pick="more" aria-label="زوّد صور"></label>';
       body += '<button class="alt" type="button" data-act="clear">ابدأ من الأول</button>';
     }
@@ -167,13 +181,24 @@
     setView(body);
     updateCount();
   }
+  function arabicDigits(value) {
+    return String(value || '').replace(/[٠-٩]/g, function (d) { return AR.indexOf(d); }).replace(/[^0-9]/g, '');
+  }
+  function fileSize(bytes) {
+    if (!bytes) return '';
+    var mb = bytes / (1024 * 1024);
+    return mb >= 1 ? n2a(Math.round(mb)) + ' ميجا' : n2a(Math.max(1, Math.round(bytes / 1024))) + ' كيلو';
+  }
   function updateCount() {
     var c = $('#selcount'), n = selList().length;
     if (c) c.textContent = n ? n2a(n) + (S.kind === 'images' ? ' صور مختارة' : ' صفحات مختارة') : 'لسه ما اخترتيش';
     var g = $('#go'); if (g) g.disabled = !canGo();
     Array.prototype.forEach.call(view.querySelectorAll('[data-pg]'), function (b) { b.setAttribute('aria-pressed', String(!!S.sel[b.dataset.pg])); });
   }
-  function vLoading() { setView(head('بلخّص…', 'ثواني.') + '<div class="card"><div class="load" role="status"><span class="spin"></span><span>بقرا الدرس وبطلّع أهم النقط</span></div></div>'); }
+  function vLoading(line) {
+    setView(head('بلخّص…', 'ثواني.') + '<div class="card"><div class="load" role="status"><span class="spin"></span><span id="loadline">' + esc(line || 'بقرا الدرس وبطلّع أهم النقط') + '</span></div></div>');
+  }
+  function loadLine(text) { var el = $('#loadline'); if (el) el.textContent = text; }
   function ptsHtml(pts) { return pts.map(function (p) { return '<div class="pt"><span><b>' + esc(p.k) + ':</b> ' + esc(p.t) + '</span></div>'; }).join(''); }
   function vResult() {
     var r = S.result;
@@ -243,12 +268,15 @@
   function addFiles(list, kind, more) {
     var arr = Array.prototype.slice.call(list || []); if (!arr.length) return;
     if (kind === 'pdf') {
-      reset(); S.kind = 'pdf'; S.files = [{ name: arr[0].name, file: arr[0] }]; S.mode = 'some';
+      reset(); S.kind = 'pdf'; S.files = [{ name: arr[0].name, file: arr[0] }]; S.mode = 'all';
       countPdfPages(arr[0]).then(function (n) { S.pagesTotal = n; location.hash = '#/pages'; if (location.hash === '#/pages') vPages(); });
       return;
     }
     if (!more) reset(); S.kind = 'images';
-    arr.forEach(function (f) { if (!/^image\//.test(f.type)) return; S.files.push({ name: f.name, file: f, url: URL.createObjectURL(f) }); S.sel[S.files.length] = 1; });
+    arr.forEach(function (f) {
+      if (!/^image\//.test(f.type)) return;
+      if (f.size > MAX_IMAGE_BYTES) { toast('صورة أكبر من ١٢ ميجا: ' + f.name); return; }
+ S.files.push({ name: f.name, file: f, url: URL.createObjectURL(f) }); S.sel[S.files.length] = 1; });
     if (!S.files.length) { S.kind = null; toast('الملف ده مش صورة'); return; }
     if (location.hash === '#/pages') vPages(); else location.hash = '#/pages';
   }
@@ -259,26 +287,43 @@
   view.addEventListener('input', function (e) {
     var t = e.target;
     if (t.id === 'txt') { S.text = t.value; updateCount(); }
-    if (t.id === 'rng') { S.range = t.value; var p = parseRange(t.value, S.pagesTotal); S.sel = p || {}; updateCount(); }
     if (t.id === 'q') { var cur = location.hash.indexOf('#/chats') === 0 ? vChats : vSaved; cur(t.value); }
   });
   function run() {
-    var req = { kind: S.kind, files: S.files.map(function (f) { return f.file; }), text: S.text, pages: selList(), mode: S.mode, length: S.length };
+    var req = { kind: S.kind, files: S.files.map(function (f) { return f.file; }), text: S.text, pages: [], mode: 'all', length: S.length };
+    req.onProgress = function (pct) {
+      if (pct < 100) loadLine('بنرفع الملف… ' + n2a(pct) + '٪');
+      else loadLine('الملف وصل. بنقراه دلوقتي…');
+    };
     var tk = ++S.token; vLoading();
+    /* A phone uploading a big file can sit here for minutes. Say what is happening,
+       and stop waiting on our own if nothing comes back. */
+    var timer = setTimeout(function () {
+      if (tk !== S.token) return;
+      S.token += 1;
+      setView(head('خد وقت أطول من المتوقع.', 'الملف كبير، أو النت فصل في النص. جرّبي تاني لما النت يبقى أحسن.') +
+        '<div class="card"><button class="btn" type="button" data-act="new">رجوع</button></div>');
+    }, SUMMARY_TIMEOUT_MS);
     P(adapter.summarize(req)).then(function (r) {
+      clearTimeout(timer);
       if (tk !== S.token) return;
       S.result = r; S.saved = false;
       var id = 'c' + Date.now(); S.convId = id;
       P(store.save('chats', { id: id, title: r.title, when: 'النهارده', count: 2, msgs: [{ r: 'u', t: 'لخصلي ' + r.meta }, { r: 'a', points: r.points }] }));
       location.hash = '#/result'; if (location.hash === '#/result') vResult();
-    }).catch(function (err) { setView(head('مش جاهز لسه.', (err && err.message) || 'جرّبي تاني بعد شوية.') + '<div class="card"><button class="btn" type="button" data-act="new">رجوع</button></div>'); });
+    }).catch(function (err) {
+      clearTimeout(timer);
+      if (tk !== S.token) return;
+      var message = (err && err.message) || 'جرّبي تاني بعد شوية.';
+      if (err && err.status === 400 && !err.code) message = 'السيرفر رفض الملف. جرّبي تاني بعد شوية.';
+      if (err && err.name === 'TypeError') message = 'الاتصال فصل أثناء الرفع. جرّبي تاني والنت أحسن.';
+      setView(head('مش جاهز لسه.', message) + '<div class="card"><button class="btn" type="button" data-act="new">رجوع</button></div>');
+    });
   }
   view.addEventListener('click', function (e) {
     var b = e.target.closest('button,[data-pg]'); if (!b) return;
     var d = b.dataset;
-    if (d.pg) { var k = d.pg; if (S.sel[k]) delete S.sel[k]; else S.sel[k] = 1; return updateCount(); }
     if (d.len) { S.length = d.len; Array.prototype.forEach.call(view.querySelectorAll('[data-len]'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.len === S.length)); }); return; }
-    if (d.mode) { S.mode = d.mode; if (S.mode === 'all') S.sel = {}; return vPages(); }
     if (b.id === 'go') return run();
     switch (d.act) {
       case 'paste': reset(); S.kind = 'text'; return vPages(), (location.hash = '#/pages');

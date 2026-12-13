@@ -1,0 +1,49 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark"
+      data-title-ar="FMTY — الخصوصية" data-title-en="FMTY — Privacy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMTY — الخصوصية</title>
+<meta name="theme-color" content="#0b0c10" id="theme-color">
+<link rel="icon" href="{% static 'favicon-32.png' %}" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="{% static 'lakhli/lakhasly.css' %}">
+<link rel="stylesheet" href="{% static 'site.css' %}">
+<script>(function(){try{var l=localStorage.getItem('fmty-lang');if(l!=='ar'&&l!=='en'){l='ar';}document.documentElement.lang=l;document.documentElement.dir=(l==='en')?'ltr':'rtl';var s=localStorage.getItem('fmty-theme');var m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=(s==='light'||s==='dark')?s:m;}catch(e){}document.documentElement.classList.add('js');})();</script>
+{% include "partials/pwa_head.html" %}
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a class="back" href="{% url 'home' %}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg><span data-lang="ar">الأدوات</span><span data-lang="en" hidden>Tools</span></a>
+    <div class="logo"><span class="stamp"><img src="{% static 'lakhli/assets/mark-128.webp' %}" alt="" width="39" height="39"></span><bdi><b>FMTY</b></bdi></div>
+    <button class="ico globe" type="button" id="lang-toggle" aria-label="التبديل للإنجليزي" title="العربية"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18m0-18a15 15 0 0 0 0 18"/></svg></button>
+  </header>
+
+  <main class="wrap" id="view" tabindex="-1">
+    <p class="tag"><span data-lang="ar">الخصوصية</span><span data-lang="en" hidden>Privacy</span></p>
+    <h1><span data-lang="ar">إيه اللي بيحصل لملفاتك وبياناتك.</span><span data-lang="en" hidden>What happens to your files and your data.</span></h1>
+
+    <div class="card">
+      <h2><span data-lang="ar">الملفات اللي بترفعها</span><span data-lang="en" hidden>Files you upload</span></h2>
+      <p><span data-lang="ar">الملف بيوصل للسيرفر بتاعنا عشان نقدر نقراه، وبيتشال أول ما نخلص منه. مش بنبعت الملف ولا صوره لأي خدمة تانية، ومش بنحتفظ بنسخة منه.</span><span data-lang="en" hidden>The file reaches our own server so we can read it, and it is deleted as soon as we are done. We do not send the file or its pictures to any other service, and we keep no copy of it.</span></p>
+
+      <h2><span data-lang="ar">النص اللي بيتحفظ</span><span data-lang="en" hidden>Text that is kept</span></h2>
+      <p><span data-lang="ar">الملخص اللي بيطلع من ملفك بيتحفظ في حسابك انت بس، وانت اللي بتقرر تحفظه في «ملخصاتي» ولا لأ. النوتس والامتحانات والخطط اللي بتعملها بتتحفظ في حسابك كمان.</span><span data-lang="en" hidden>The summary made from your file is kept in your account only, and you decide whether to save it. Notes, exams and plans you make are kept in your account too.</span></p>
+
+      <h2><span data-lang="ar">الأدوات اللي بتستخدم خدمة ذكاء اصطناعي</span><span data-lang="en" hidden>Tools that use an AI service</span></h2>
+      <p><span data-lang="ar">«اشرحلي» بيبعت النص اللي بتكتبه لخدمة Gemini من جوجل عشان يجاوبك. الخطة المجانية عندهم ممكن تستخدم النص في تحسين الخدمة، فمتحطش فيه حاجة سرية. «لخصلي» بيلخص على السيرفر بتاعنا من غير ما يبعت حاجة لحد.</span><span data-lang="en" hidden>«اشرحلي» sends the text you write to Google's Gemini service to answer you. Their free plan may use that text to improve the service, so do not put anything secret in it. «لخصلي» summarises on our own server and sends nothing anywhere.</span></p>
+
+      <h2><span data-lang="ar">حسابك</span><span data-lang="en" hidden>Your account</span></h2>
+      <p><span data-lang="ar">بنحتفظ بإيميلك واسمك واللي بتكتبه في الأدوات. مفيش إعلانات، ومفيش بيع بيانات، ومفيش مشاركة مع حد تاني.</span><span data-lang="en" hidden>We keep your email, your name and what you write in the tools. There are no ads, no selling of data, and nothing shared with anyone else.</span></p>
+
+      <h2><span data-lang="ar">عايز تمسح حاجة؟</span><span data-lang="en" hidden>Want something deleted?</span></h2>
+      <p><span data-lang="ar">ابعت لنا من صفحة «رأيك» وقلنا تمسح إيه، وبنمسحه.</span><span data-lang="en" hidden>Write to us from the feedback page and tell us what to delete, and we delete it.</span></p>
+    </div>
+
+    <a class="alt" href="{% url 'home' %}"><span data-lang="ar">رجوع للأدوات</span><span data-lang="en" hidden>Back to the tools</span></a>
+  </main>
+</div>
+<script src="{% static 'lakhli/i18n.js' %}" defer></script>
+</body>
+</html>

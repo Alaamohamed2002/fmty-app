@@ -9,6 +9,7 @@ Chrome and Word often store Arabic as presentation forms (U+FExx), so the text i
 normalised with NFKC back to the normal letters before anything else touches it.
 """
 import io
+import os
 import unicodedata
 
 from pypdf import PdfReader
@@ -23,8 +24,8 @@ from .processing import (
     PdfUnreadable,
 )
 
-MAX_BYTES = 15 * 1024 * 1024
-MAX_PAGES_READ = 40
+MAX_BYTES = 200 * 1024 * 1024
+MAX_PAGES_READ = 60
 MAX_PAGES_SELECTED = 20
 
 
@@ -62,15 +63,44 @@ def clean_page_text(text):
     return " ".join(text.split())
 
 
+def _open_source(source):
+    """A PDF can arrive as bytes, as a file object, or as a path on disk.
+
+    A big upload lives in a temporary file; opening it in place keeps the whole file
+    out of memory.
+    """
+    if isinstance(source, (bytes, bytearray)):
+        return io.BytesIO(source), len(source), None
+    if isinstance(source, str):
+        handle = open(source, 'rb')
+        return handle, os.path.getsize(source), handle
+    if hasattr(source, 'read'):
+        current = source.tell() if hasattr(source, 'tell') else 0
+        source.seek(0, os.SEEK_END)
+        size = source.tell()
+        source.seek(current)
+        return source, size, None
+    raise PdfUnreadable()
+
+
 def extract_pdf_text(data, pages=None):
     """Return (text, page numbers used). Raises the Pdf* errors from processing."""
-    if not data:
+    stream, size, closer = _open_source(data)
+    try:
+        return _extract(stream, size, pages)
+    finally:
+        if closer is not None:
+            closer.close()
+
+
+def _extract(stream, size, pages=None):
+    if not size:
         raise PdfUnreadable()
-    if len(data) > MAX_BYTES:
+    if size > MAX_BYTES:
         raise PdfTooLarge()
 
     try:
-        reader = PdfReader(io.BytesIO(data))
+        reader = PdfReader(stream)
         if reader.is_encrypted:
             raise PdfNeedsPassword()
         total = len(reader.pages)
@@ -89,9 +119,9 @@ def extract_pdf_text(data, pages=None):
         if not chosen:
             raise PdfUnreadable()
     else:
-        if total > MAX_PAGES_READ:
-            raise PdfTooManyPages()
-        chosen = list(range(1, total + 1))
+        # The person uploaded the whole file and was told nothing about a limit, so a
+        # long document is read up to a bounded number of pages instead of refused.
+        chosen = list(range(1, min(total, MAX_PAGES_READ) + 1))
 
     chunks = []
     for number in chosen:

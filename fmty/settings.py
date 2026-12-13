@@ -182,7 +182,8 @@ X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 # JSON bodies for لخصلي are small; nothing here needs a large upload.
-DATA_UPLOAD_MAX_MEMORY_SIZE = 512 * 1024
+# Chunked uploads post 2 MB slices; this ceiling covers one slice and its form data.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
 CSRF_TRUSTED_ORIGINS = [
     o.strip() for o in env("FMTY_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()

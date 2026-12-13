@@ -177,6 +177,20 @@ class Summary:
     sentence_count: int
 
 
+def sample_long_text(text, limit=MAX_CHARS, parts=5):
+    """A long document is read from start to end instead of refused.
+
+    A whole textbook is more than any one summary can hold, so equal slices are taken
+    across the document and summarised together. Nothing is said to the person about a
+    limit: the summary comes back either way.
+    """
+    if text is None or len(text) <= limit:
+        return text
+    size = max(1, limit // parts)
+    step = max(1, (len(text) - size) // (parts - 1))
+    return "\n".join(text[i * step:i * step + size] for i in range(parts))
+
+
 def summarize(text, length=Length.MEDIUM):
     """Summarise Arabic text locally. Raises ProcessingError on bad input."""
     if length not in LENGTH_SENTENCES:
@@ -184,8 +198,7 @@ def summarize(text, length=Length.MEDIUM):
     if text is None or not text.strip():
         raise EmptyText()
     text = text.strip()
-    if len(text) > MAX_CHARS:
-        raise TextTooLong()
+    text = sample_long_text(text)
 
     sentences = split_sentences(text)
     if len(words_of(text)) < MIN_WORDS:

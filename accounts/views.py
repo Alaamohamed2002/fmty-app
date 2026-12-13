@@ -229,3 +229,9 @@ def change_password(request):
         changed = True
         form = ChangePasswordForm(user=request.user)
     return render(request, "accounts/profile.html", {"form": form, "changed": changed})
+
+
+@never_cache
+def privacy_page(request):
+    """A short, plain page about what happens to files and data. Public on purpose."""
+    return render(request, "privacy.html")

@@ -4,9 +4,14 @@ Everything here belongs to one user. There is no shared or public record, and th
 query helpers in ``selectors`` are the only way views reach them, always filtered by
 the signed-in user.
 """
+import os
+import uuid
+from pathlib import Path
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
 
 class Length(models.TextChoices):
@@ -117,3 +122,53 @@ class SavedSummary(models.Model):
 
     def __str__(self):
         return f"{self.title} (#{self.pk})"
+
+
+class PendingUpload(models.Model):
+    """A file arriving in pieces, owned by one account.
+
+    A whole PDF can be far larger than one request may carry, so the browser sends it
+    in slices and this row tracks where it got to. The bytes sit in a private temporary
+    file that is deleted the moment the file has been read, or after a few hours if it
+    never finishes.
+    """
+
+    TTL_HOURS = 6
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    token = models.CharField(max_length=32, unique=True, default=uuid.uuid4().hex[:32])
+    filename = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=120, blank=True, default="")
+    total_bytes = models.BigIntegerField(default=0)
+    received_bytes = models.BigIntegerField(default=0)
+    path = models.CharField(max_length=255)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @staticmethod
+    def directory():
+        base = Path(settings.MEDIA_ROOT).parent / "pending-uploads"
+        base.mkdir(mode=0o700, parents=True, exist_ok=True)
+        return base
+
+    def open_for_write(self, mode="ab"):
+        return open(self.path, mode)
+
+    def discard(self):
+        """Remove the bytes and the row. Safe to call twice."""
+        try:
+            os.unlink(self.path)
+        except OSError:
+            pass
+        self.delete()
+
+    @classmethod
+    def prune(cls):
+        cutoff = timezone.now() - timezone.timedelta(hours=cls.TTL_HOURS)
+        for row in cls.objects.filter(created_at__lt=cutoff):
+            row.discard()
+
+    def __str__(self):
+        return f"{self.filename} ({self.received_bytes}/{self.total_bytes})"
