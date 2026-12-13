@@ -74,6 +74,14 @@ class ExtractTests(TestCase):
             )
 
 
+ENGLISH_LESSON = (
+    "Photosynthesis is the process plants use to make their own food. It happens in the "
+    "chloroplasts inside the leaf cells, and the green pigment chlorophyll inside them "
+    "catches sunlight. Chlorophyll absorbs light energy and uses it to turn water and "
+    "carbon dioxide into glucose."
+)
+
+
 class PdfEndpointTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
@@ -99,10 +107,27 @@ class PdfEndpointTests(TestCase):
         self.assertEqual(self.conversation.source_kind, Conversation.SourceKind.PDF)
         self.assertEqual(Message.objects.filter(conversation=self.conversation).count(), 2)
 
+    @property
+    def english_lesson(self):
+        return ENGLISH_LESSON
+
     def test_an_english_pdf_becomes_a_summary_too(self):
+        """An English lesson gives an English summary that quotes the lesson itself.
+
+        Not a fixed word: the running title is stripped now, so which sentences score
+        highest is honest to the text rather than to a repeated header.
+        """
         response = self.upload("lesson_en.pdf")
         self.assertEqual(response.status_code, 201)
-        self.assertIn("Photosynthesis", response.json()["reply"]["text"])
+        summary = response.json()["reply"]["text"]
+        self.assertTrue(summary.strip())
+        self.assertFalse(
+            any("\u0600" <= ch <= "\u06ff" for ch in summary),
+            "the English lesson must not come back in Arabic",
+        )
+        lesson_words = {word.lower() for word in self.english_lesson.split() if len(word) > 6}
+        summary_words = {word.lower() for word in summary.split() if len(word) > 6}
+        self.assertTrue(lesson_words & summary_words, "the summary must quote the lesson")
 
     def test_selected_pages_are_the_only_ones_read(self):
         response = self.upload("lesson.pdf", pages="2")

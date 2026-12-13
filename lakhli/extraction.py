@@ -10,6 +10,7 @@ normalised with NFKC back to the normal letters before anything else touches it.
 """
 import io
 import os
+import re
 import unicodedata
 
 from pypdf import PdfReader
@@ -130,7 +131,66 @@ def _extract(stream, size, pages=None):
         except (PdfReadError, ValueError, KeyError):
             continue
 
+    chunks = drop_repeated_lines(chunks)
     text = "\n".join(chunk for chunk in chunks if chunk)
     if len(text.split()) < MIN_WORDS:
         raise PdfNoText()
     return text, chosen
+
+
+HEADER_MAX_WORDS = 12
+
+# "١ صفحة—" / "صفحة 2 —" at the top of every page: a page number, not content.
+_PAGE_MARK = re.compile(r"^\s*(?:[\u0660-\u0669\d]+\s*صفحة|صفحة\s*[\u0660-\u0669\d]+)\s*[—\-–:]\s*")
+
+
+def drop_repeated_lines(chunks):
+    """Drop a line that shows up on most pages: a page header or a running title.
+
+    A lesson PDF repeats "صفحة ٣ — درس البناء الضوئي" at the top of every page. Left in,
+    those lines become sentences and end up in the summary as if they were content.
+    """
+    if len(chunks) < 2:
+        return chunks
+    seen = {}
+    for chunk in chunks:
+        for line in set(chunk.splitlines()):
+            line = line.strip()
+            if line and len(line.split()) <= HEADER_MAX_WORDS:
+                seen[line] = seen.get(line, 0) + 1
+    repeated = {line for line, count in seen.items() if count >= 2}
+    cleaned = []
+    for chunk in chunks:
+        kept = [line for line in chunk.splitlines() if line.strip() not in repeated]
+        text = "\n".join(kept).strip()
+        # the page number is stripped whether or not a running title repeats
+        text = _PAGE_MARK.sub("", text)
+        cleaned.append(text)
+    return _drop_running_title(cleaned)
+
+
+TITLE_MAX_WORDS = 6
+
+
+def _drop_running_title(chunks):
+    """A title repeated at the top of every page is not part of the lesson text."""
+    if len(chunks) < 2:
+        return chunks
+    openings = [chunk.split()[:TITLE_MAX_WORDS] for chunk in chunks if chunk]
+    if len(openings) < 2:
+        return chunks
+    prefix = []
+    for words in zip(*openings):
+        if len(set(words)) == 1:
+            prefix.append(words[0])
+        else:
+            break
+    if len(prefix) < 2:
+        return chunks
+    joined = " ".join(prefix)
+    out = []
+    for chunk in chunks:
+        if chunk.startswith(joined):
+            chunk = chunk[len(joined):].lstrip()
+        out.append(chunk)
+    return out
