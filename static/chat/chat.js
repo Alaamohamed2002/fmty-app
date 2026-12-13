@@ -90,6 +90,18 @@
     return date.toLocaleDateString(en() ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'short' });
   }
 
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  function ar(n) { return String(n).replace(/\d/g, function (d) { return AR[d]; }); }
+
+  /* Arabic counts read wrong as "4 رسالة"; say it the way it is said. */
+  function messageCount(n) {
+    if (en()) return n + (n === 1 ? ' message' : ' messages');
+    if (n === 1) return 'رسالة واحدة';
+    if (n === 2) return 'رسالتين';
+    if (n <= 10) return ar(n) + ' رسائل';
+    return ar(n) + ' رسالة';
+  }
+
   function fileSize(bytes) {
     if (!bytes) return '';
     var kb = bytes / 1024;
@@ -150,7 +162,7 @@
     var rows = S.threads.map(function (thread) {
       return '<button class="chatrow" type="button" data-act="open-thread" data-id="' + thread.id + '">' +
         '<span class="ct"><b dir="auto">' + esc(thread.title) + '</b>' +
-        '<small>' + when(thread.updated_at) + ' · ' + thread.message_count + T(' رسالة', ' messages') + '</small></span>' +
+        '<small>' + when(thread.updated_at) + ' · ' + messageCount(thread.message_count) + '</small></span>' +
         '<span class="chev">‹</span></button>';
     }).join('');
     return '' +

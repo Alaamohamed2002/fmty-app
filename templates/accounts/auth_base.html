@@ -8,7 +8,9 @@
 <meta name="theme-color" content="#0b0c10" id="theme-color">
 <link rel="icon" href="{% static 'favicon-32.png' %}" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="{% static 'apple-touch-icon.png' %}">
-<link rel="preload" href="{% static 'assets/noto-sans-arabic-arabic.woff2' %}" as="font" type="font/woff2" crossorigin>
+<!-- The font is referenced by the stylesheet with a plain path, so the preload uses the
+     same plain path: a versioned preload here made the browser download it twice. -->
+<link rel="preload" href="/static/assets/noto-sans-arabic-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{% static 'auth.css' %}">
 <link rel="stylesheet" href="{% static 'site.css' %}">
 <script>(function(){try{var s=localStorage.getItem('fmty-theme');var m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=(s==='light'||s==='dark')?s:m;}catch(e){}document.documentElement.classList.add('js');})();</script>
