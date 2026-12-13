@@ -1,4 +1,4 @@
-/* FMTY service worker, served from the site root so its scope is the whole app.
+{% load static %}/* FMTY service worker, served from the site root so its scope is the whole app.
 
    Rules, in order of importance:
    - Only the app's own static files are cached. Pages, forms and JSON are never
@@ -8,10 +8,13 @@
      never a remembered page.
    - Every cache from an older version is deleted on activate.
 
-   Bump CACHE_VERSION when the static files change. */
-var CACHE_VERSION = 'fmty-static-v2';
+   The static URLs below carry ?v= with the file's size and modification time, so a
+   changed file is a different URL and an old copy can never be served for it. The
+   cache name is derived from those URLs, so a deploy starts from an empty cache and
+   the previous one is deleted on activate. */
+var CACHE_VERSION = '{{ cache_version }}';
 var OFFLINE_URL = '/offline/';
-var PRECACHE = [OFFLINE_URL, '/static/styles.css', '/static/pwa/icon-192.png'];
+var PRECACHE = [OFFLINE_URL, '{% static "styles.css" %}', '{% static "pwa/icon-192.png" %}'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
@@ -45,10 +48,19 @@ self.addEventListener('fetch', function (event) {
   if (url.origin !== self.location.origin) return;
 
   if (isStatic(url)) {
-    // Static files never change under the same name, so cache first is safe.
+    // The URL carries the file's version, so a cached copy is the right copy for that
+    // URL. It is also refreshed in the background, so even an unversioned URL heals
+    // on the next load instead of staying stale for good.
     event.respondWith(
       caches.match(request).then(function (hit) {
-        if (hit) return hit;
+        if (hit) {
+          fetch(request).then(function (response) {
+            if (response && response.status === 200 && response.type === 'basic') {
+              caches.open(CACHE_VERSION).then(function (cache) { cache.put(request, response.clone()); });
+            }
+          }).catch(function () {});
+          return hit;
+        }
         return fetch(request).then(function (response) {
           if (response && response.status === 200 && response.type === 'basic') {
             var copy = response.clone();

@@ -13,7 +13,7 @@ class ServiceWorkerTests(TestCase):
     def test_it_never_caches_pages(self):
         body = self.client.get("/sw.js").content.decode()
         # Pages and API answers must not be written to the cache.
-        self.assertIn("fmty-static-v2", body)
+        self.assertIn("var CACHE_VERSION = 'fmty-static-", body)
         self.assertIn("request.mode === 'navigate'", body)
         self.assertNotIn("cache.put(request, copy);\n          });\n        })\n      );\n    }\n\n  if (isPage)", body)
 

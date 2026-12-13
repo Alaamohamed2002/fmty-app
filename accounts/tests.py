@@ -208,6 +208,7 @@ class PageTests(CacheClearingTestCase):
         response = self.client.get(reverse("home"))
         body = response.content.decode()
         self.assertIn(f'<link rel="canonical" href="{settings.SITE_URL}/">', body)
-        self.assertIn(f'content="{settings.SITE_URL}/static/assets/og-cover.jpg"', body)
+        # the static URL carries a version stamp after a "?", so match up to it
+        self.assertIn(f'content="{settings.SITE_URL}/static/assets/og-cover.jpg', body)
         self.assertNotIn("//static", body)  # no double slash in absolute asset URLs
         self.assertNotIn("github.io", body)

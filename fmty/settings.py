@@ -160,7 +160,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # not hash.
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+    "staticfiles": {"BACKEND": "fmty.storage.VersionedCompressedStaticFilesStorage"},
 }
 # One hour, not a month: this app is still changing, and a month-long cache means a
 # fixed file keeps running on her phone long after the server has the new one. The

@@ -1,3 +1,5 @@
+import hashlib
+
 from django.conf import settings
 from django.contrib.auth import update_session_auth_hash, views as auth_views
 from django.contrib.auth.decorators import login_required
@@ -36,9 +38,13 @@ def service_worker(request):
     registration whose scope it does not allow. Serving it here gives it the root
     scope the app needs, with the right content type.
     """
-    path = settings.BASE_DIR / "static" / "pwa" / "sw.js"
-    with open(path, encoding="utf-8") as handle:
-        body = handle.read()
+    # The cache name follows the versioned static URLs, so every deploy that changes
+    # a static file starts from a fresh cache and the old one is deleted.
+    from django.templatetags.static import static
+
+    precached = static("styles.css") + "|" + static("pwa/icon-192.png")
+    digest = hashlib.sha1(precached.encode("utf-8")).hexdigest()[:10]
+    body = render_to_string("pwa/sw.js", {"cache_version": f"fmty-static-{digest}"})
     response = HttpResponse(body, content_type="application/javascript; charset=utf-8")
     response["Service-Worker-Allowed"] = "/"
     response["Cache-Control"] = "no-cache"
