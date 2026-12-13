@@ -164,6 +164,11 @@ STORAGES = {
 # files that must never go stale (the worker, the manifest) carry a version query
 # string in templates/partials/pwa_head.html instead.
 WHITENOISE_MAX_AGE = 60 * 60
+# WhiteNoise builds its index of the static files at start-up. If a file is replaced
+# while the process is running, it keeps serving the old size and the response comes
+# back truncated, which is worse than stale. This makes it re-read the file on every
+# request instead, at the cost of one stat() per static request.
+WHITENOISE_AUTOREFRESH = env_bool("FMTY_WHITENOISE_AUTOREFRESH", False)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
