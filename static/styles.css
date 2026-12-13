@@ -391,6 +391,7 @@ html.js [data-reveal].is-in{opacity:1;transform:none}
 }
 .pwa-install:hover { border-color: var(--gold, #d9b26a); color: var(--gold, #d9b26a); }
 .pwa-install svg { flex: none; }
+.util .pwa-install { padding: 8px 12px; font-size: 12.5px; }
 @media (max-width: 420px) {
   .pwa-install span { display: none; }
   .pwa-install { padding: 7px 9px; }

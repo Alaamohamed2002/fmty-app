@@ -45,9 +45,12 @@
   }
 
   function place(el) {
-    var header = document.querySelector('header .nav, header nav, .bar, header');
-    if (header) {
-      header.appendChild(el);
+    // The landing page keeps its buttons in .util; the app pages are a .bar header.
+    var target = document.querySelector('.util') ||
+      document.querySelector('header.bar, .bar') ||
+      document.querySelector('header');
+    if (target) {
+      target.appendChild(el);
     } else {
       el.style.position = 'fixed';
       el.style.bottom = '18px';

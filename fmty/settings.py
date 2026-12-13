@@ -159,7 +159,11 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
-WHITENOISE_MAX_AGE = 60 * 60 * 24 * 30
+# One hour, not a month: this app is still changing, and a month-long cache means a
+# fixed file keeps running on her phone long after the server has the new one. The
+# files that must never go stale (the worker, the manifest) carry a version query
+# string in templates/partials/pwa_head.html instead.
+WHITENOISE_MAX_AGE = 60 * 60
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
