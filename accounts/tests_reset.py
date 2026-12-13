@@ -7,7 +7,7 @@ import re
 
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from .tests_base import CacheClearingTestCase
 from django.urls import reverse
@@ -44,6 +44,31 @@ class ResetPageTests(CacheClearingTestCase):
         self.assertEqual(len(mail.outbox), 0)
 
 
+class ResetWithoutMailTests(CacheClearingTestCase):
+    """No mail backend: the pages must not claim a link was sent."""
+
+    def test_the_form_page_says_recovery_is_not_available(self):
+        response = self.client.get(reverse("password_reset"))
+        self.assertContains(response, "استرجاع الباسورد بالإيميل مش متاح دلوقتي")
+        self.assertNotContains(response, "وهنبعتلك لينك")
+        self.assertContains(response, f'href="{reverse("feedback_page")}"')
+        self.assertContains(response, 'id="reset-form"')
+
+    def test_posting_never_claims_a_message_was_sent(self):
+        response = self.client.post(reverse("password_reset"), {"email": "alaa@example.com"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "مفيش إيميل اتبعت")
+        self.assertNotContains(response, "بعتنا اللينك")
+        self.assertNotContains(response, "هتلاقي رسالة")
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_the_done_page_on_its_own_also_tells_the_truth(self):
+        response = self.client.get(reverse("password_reset_done"))
+        self.assertContains(response, "الإيميل مش متاح دلوقتي")
+        self.assertNotContains(response, "بعتنا اللينك")
+
+
+@override_settings(EMAIL_DELIVERS=True)
 class ResetFlowTests(CacheClearingTestCase):
     def setUp(self):
         super().setUp()

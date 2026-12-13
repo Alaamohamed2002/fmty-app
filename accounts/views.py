@@ -200,9 +200,30 @@ class PasswordResetView(NoIndexMixin, ThrottleMixin, auth_views.PasswordResetVie
     throttle_window = throttle.RESET_WINDOW
     throttle_message = throttle.MESSAGE_RESET
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["mail_available"] = settings.EMAIL_DELIVERS
+        return context
+
+    def form_valid(self, form):
+        # No mail backend is configured, so no link can be sent. Say that instead of
+        # showing the "we sent it" page: the form stays, the claim does not.
+        if not settings.EMAIL_DELIVERS:
+            return render(
+                self.request,
+                "accounts/password_reset_done.html",
+                {"mail_available": False},
+            )
+        return super().form_valid(form)
+
 
 class PasswordResetDoneView(NoIndexMixin, auth_views.PasswordResetDoneView):
     template_name = "accounts/password_reset_done.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.setdefault("mail_available", settings.EMAIL_DELIVERS)
+        return context
 
 
 class PasswordResetConfirmView(NoIndexMixin, auth_views.PasswordResetConfirmView):

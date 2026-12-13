@@ -132,6 +132,9 @@ LOGOUT_REDIRECT_URL = "home"
 # and nothing is sent anywhere. Point FMTY_EMAIL_BACKEND at an SMTP backend only when
 # real delivery is set up and approved.
 EMAIL_BACKEND = env("FMTY_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+# True only when mail really leaves the machine. The reset page says so plainly when it
+# is False, instead of telling a visitor a link was sent when nothing was sent.
+EMAIL_DELIVERS = EMAIL_BACKEND.startswith("django.core.mail.backends.smtp")
 # On the host, point these at her mail provider. Nothing secret lives in the repo: they are
 # read from the environment, and with none of them set the console backend above is used.
 EMAIL_HOST = env("FMTY_EMAIL_HOST", "")
