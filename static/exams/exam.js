@@ -5,7 +5,8 @@
    the two files (question paper without answers, answer key on its own).
 
    Not connected yet, and said so instead of faked: a photo or a PDF straight into
-   the exam. Those are read in «لخصلي» first, then the exam is made from the summary.
+   the exam. A lesson file (PDF or photo) is read on our own server here, so an exam
+   can be made without going through «لخصلي» first.
 */
 (function () {
   'use strict';
@@ -170,7 +171,7 @@
         (S.loading ? '<div class="load"><span class="spin"></span>' + T('ثواني.', 'One moment.') + '</div>' :
           (S.summaries.length
             ? '<div class="card list">' + rows + '</div>'
-            : '<div class="card empty">' + T('مفيش ملخصات محفوظة لسه. لخّصي درس في «لخصلي» الأول، أو الصقي نص الدرس هنا.', 'No saved summaries yet. Summarise a lesson in «Lakhassly» first, or paste the lesson text here.') + '</div>')) +
+            : '<div class="card empty">' + T('مفيش ملخصات محفوظة لسه. ارجعي وارفعي الدرس أو الصقيه، أو لخّصي درس في «لخصلي» الأول.', 'No saved summaries yet. Go back and attach the lesson or paste it, or summarise a lesson in «Lakhassly» first.') + '</div>')) +
         '<button class="btn ghost" type="button" data-act="paste-lesson">' + T('أو الصق نص الدرس', 'Or paste the lesson') + '</button>' +
         '<button class="alt" type="button" data-act="back">' + T('رجوع', 'Back') + '</button>' +
       '</div>';
