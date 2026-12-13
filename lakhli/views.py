@@ -10,6 +10,7 @@ import shutil
 from functools import wraps
 
 from django.http import JsonResponse
+from django.http.request import UnreadablePostError
 from django.urls import reverse
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
@@ -20,8 +21,10 @@ from .models import Conversation, Length, Message, PendingUpload, SavedSummary
 
 TITLE_FROM_MESSAGE = 60
 
-# One slice of a chunked upload. Small enough to pass any proxy in front of the app.
-UPLOAD_CHUNK = 2 * 1024 * 1024
+# One slice of a chunked upload. Small enough that a slow phone finishes one slice
+# well inside the host's body-read timeout (uWSGI gives up on a body that stops
+# arriving), and small enough to pass any proxy in front of the app.
+UPLOAD_CHUNK = 256 * 1024
 
 
 def title_from_text(text):
@@ -229,7 +232,20 @@ def upload_chunk(request, token):
             {"error": "offset_mismatch", "received": row.received_bytes}, status=409
         )
 
-    chunk = request.body
+    try:
+        chunk = request.body
+    except UnreadablePostError:
+        # The connection stalled or dropped while the bytes were arriving. Nothing was
+        # written, so the same slice can be sent again from the same offset.
+        return JsonResponse(
+            {
+                "error": "chunk_incomplete",
+                "message": "الجزء ما وصلش كامل. بنكمل من نفس المكان.",
+                "received": row.received_bytes,
+                "total": row.total_bytes,
+            },
+            status=408,
+        )
     if not chunk:
         return error("chunk_empty", "الجزء اللي وصل فاضي.")
     if row.received_bytes + len(chunk) > row.total_bytes:

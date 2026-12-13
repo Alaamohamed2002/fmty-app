@@ -74,6 +74,17 @@
 
   /* A PDF of any size: sliced into pieces the server can take one at a time, so a
      slow connection never has to hold one huge request open. */
+  /* A slice small enough that a slow phone finishes it well inside the host's
+     body-read timeout: a stalled body is cut off by the server, not by us. */
+  var SLICE_BYTES = 256 * 1024;
+  var SLICE_TRIES = 6;
+
+  function pause(attempt) {
+    return new Promise(function (resolve) {
+      setTimeout(resolve, Math.min(1000 * attempt, 5000));
+    });
+  }
+
   function uploadInSlices(file, onProgress) {
     return api('/lakhli/uploads/', {
       method: 'POST',
@@ -83,31 +94,66 @@
         total_bytes: file.size
       }
     }).then(function (created) {
-      var size = created.chunk_size || 2 * 1024 * 1024;
+      var size = Math.min(created.chunk_size || SLICE_BYTES, SLICE_BYTES);
       var id = created.upload_id;
       var sent = 0;
-      function next() {
-        if (sent >= file.size) return Promise.resolve(id);
-        var slice = file.slice(sent, Math.min(sent + size, file.size));
-        return fetch((cfg.base || '') + '/lakhli/uploads/' + id + '/chunk/?offset=' + sent, {
+
+      function report() {
+        if (onProgress) onProgress(Math.round(sent / file.size * 100));
+      }
+
+      function sendFrom(offset) {
+        var slice = file.slice(offset, Math.min(offset + size, file.size));
+        return fetch((cfg.base || '') + '/lakhli/uploads/' + id + '/chunk/?offset=' + offset, {
           method: 'POST',
           headers: { 'X-CSRFToken': CSRF, 'Content-Type': 'application/octet-stream', Accept: 'application/json' },
           credentials: 'same-origin',
           body: slice
-        }).then(function (response) {
-          return response.json().catch(function () { return {}; }).then(function (data) {
-            if (!response.ok) {
+        });
+      }
+
+      function next() {
+        if (sent >= file.size) return Promise.resolve(id);
+        var attempt = 0;
+
+        function tryOnce() {
+          return sendFrom(sent).then(function (response) {
+            return response.json().catch(function () { return {}; }).then(function (data) {
+              if (response.ok) {
+                sent = data.received;
+                report();
+                return next();
+              }
+              /* The server knows how many bytes it really holds: continue from there
+                 instead of arguing about the offset. */
+              if (typeof data.received === 'number' && data.received > sent && data.received <= file.size) {
+                sent = data.received;
+                report();
+                return next();
+              }
+              var retryable = response.status >= 500 || response.status === 408 || response.status === 409 || !data.error;
+              if (retryable && attempt < SLICE_TRIES) {
+                attempt += 1;
+                return pause(attempt).then(tryOnce);
+              }
               var englishMessage = english() ? ERR_EN[data.error] : null;
               var error = new Error(englishMessage || data.message || say('الرفع ما كملش. جرّبي تاني.', 'The upload did not finish. Try again.'));
               error.code = data.error;
               error.status = response.status;
               throw error;
+            });
+          }, function () {
+            /* The connection dropped before the slice landed. Nothing was written, so
+               the same slice goes again from the same offset. */
+            if (attempt < SLICE_TRIES) {
+              attempt += 1;
+              return pause(attempt).then(tryOnce);
             }
-            sent = data.received;
-            if (onProgress) onProgress(Math.round(sent / file.size * 100));
-            return next();
+            throw new Error(say('الاتصال قطع والرفع ما كملش. جرّبي تاني.', 'The connection dropped before the upload finished. Try again.'));
           });
-        });
+        }
+
+        return tryOnce();
       }
       return next();
     });

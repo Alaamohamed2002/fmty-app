@@ -93,3 +93,26 @@ class ChunkedUploadTests(TestCase):
         self.client.force_login(other)
         response = self.send(created["upload_id"], self.pdf[:10], 0)
         self.assertEqual(response.status_code, 404)
+
+    def test_a_slice_is_small_enough_for_a_slow_phone(self):
+        """A stalled 2 MB body is cut off by the host; slices have to stay far below it."""
+        created = self.start()
+        self.assertLessEqual(created["chunk_size"], 256 * 1024)
+
+    def test_a_body_that_stops_arriving_is_answered_not_crashed(self):
+        """The host cuts a stalled body off; the browser needs the offset back, not a 500."""
+        from unittest import mock
+
+        from django.http.request import UnreadablePostError
+
+        created = self.start()
+        token = created["upload_id"]
+        with mock.patch(
+            "django.http.request.HttpRequest.body", new_callable=mock.PropertyMock
+        ) as body:
+            body.side_effect = UnreadablePostError("timeout during read(262144) on wsgi.input")
+            response = self.send(token, b"", 0)
+        self.assertEqual(response.status_code, 408, response.content)
+        payload = response.json()
+        self.assertEqual(payload["error"], "chunk_incomplete")
+        self.assertEqual(payload["received"], 0)
