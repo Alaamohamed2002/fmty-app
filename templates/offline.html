@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMTY — مفيش نت</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0c10">
+<link rel="icon" href="{% static 'favicon-32.png' %}" type="image/png" sizes="32x32">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #0b0c10;
+    color: #f3f0ea;
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    text-align: center;
+  }
+  .box { max-width: 30rem; }
+  img { width: 76px; height: 76px; border-radius: 18px; margin-bottom: 18px; }
+  h1 { font-size: 1.35rem; margin: 0 0 10px; }
+  p { margin: 0 0 8px; line-height: 1.7; color: #b9b4aa; font-size: .95rem; }
+  button {
+    margin-top: 18px;
+    padding: 11px 22px;
+    border-radius: 999px;
+    border: 1px solid #d9b26a;
+    background: transparent;
+    color: #d9b26a;
+    font: inherit;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <main class="box">
+    <img src="{% static 'pwa/icon-192.png' %}" alt="" width="76" height="76">
+    <h1>مفيش اتصال بالنت دلوقتي</h1>
+    <p>الصفحة دي محتاجة نت عشان تفتح. رجّعي الاتصال وجرّبي تاني.</p>
+    <p lang="en" dir="ltr">No internet connection. Reconnect and try again.</p>
+    <button type="button" onclick="location.reload()">جرّب تاني</button>
+  </main>
+</body>
+</html>

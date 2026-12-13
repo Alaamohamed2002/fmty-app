@@ -1,74 +1,70 @@
-/* FMTY service worker.
+/* FMTY service worker, served from the site root so its scope is the whole app.
 
-   Two jobs: keep the app's own files available so it opens fast (and opens at all
-   when the phone is offline), and never serve a stale page of data. Pages and API
-   answers always go to the network first; only the static files are cached.
+   Rules, in order of importance:
+   - Only the app's own static files are cached. Pages, forms and JSON are never
+     cached: they carry her account's data, and a cached copy could be shown to the
+     next person who opens the phone.
+   - A page request that cannot reach the network gets one generic offline page,
+     never a remembered page.
+   - Every cache from an older version is deleted on activate.
 
    Bump CACHE_VERSION when the static files change. */
-var CACHE_VERSION = 'fmty-v1';
-var SHELL = [
-  '/',
-  '/static/styles.css',
-  '/static/pwa/icon-192.png',
-  '/static/pwa/icon-512.png'
-];
+var CACHE_VERSION = 'fmty-static-v2';
+var OFFLINE_URL = '/offline/';
+var PRECACHE = [OFFLINE_URL, '/static/styles.css', '/static/pwa/icon-192.png'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then(function (cache) {
-      return cache.addAll(SHELL).catch(function () { /* a missing file must not block install */ });
-    }).then(function () { return self.skipWaiting(); })
+    caches.open(CACHE_VERSION)
+      .then(function (cache) { return cache.addAll(PRECACHE); })
+      .catch(function () { /* one missing file must not block the install */ })
+      .then(function () { return self.skipWaiting(); })
   );
 });
 
 self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE_VERSION; })
-        .map(function (k) { return caches.delete(k); }));
+      return Promise.all(keys.map(function (key) {
+        if (key !== CACHE_VERSION) return caches.delete(key);
+      }));
     }).then(function () { return self.clients.claim(); })
   );
 });
+
+function isStatic(url) {
+  return url.pathname.indexOf('/static/') === 0;
+}
 
 self.addEventListener('fetch', function (event) {
   var request = event.request;
   if (request.method !== 'GET') return;
 
-  var url = new URL(request.url);
+  var url;
+  try { url = new URL(request.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
 
-  var isStatic = url.pathname.indexOf('/static/') === 0;
-  var isPage = request.mode === 'navigate' || (request.headers.get('accept') || '').indexOf('text/html') === 0;
-
-  if (isStatic) {
-    // Static files: cache first, then network, and keep the copy fresh.
+  if (isStatic(url)) {
+    // Static files never change under the same name, so cache first is safe.
     event.respondWith(
       caches.match(request).then(function (hit) {
         if (hit) return hit;
         return fetch(request).then(function (response) {
-          if (response && response.status === 200) {
+          if (response && response.status === 200 && response.type === 'basic') {
             var copy = response.clone();
             caches.open(CACHE_VERSION).then(function (cache) { cache.put(request, copy); });
           }
           return response;
-        }).catch(function () { return hit; });
+        });
       })
     );
     return;
   }
 
-  if (isPage) {
-    // Pages carry her data: network first, and only fall back to a cached copy offline.
+  // Everything else: network only. Nothing about her account is stored.
+  if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).then(function (response) {
-        var copy = response.clone();
-        caches.open(CACHE_VERSION).then(function (cache) { cache.put(request, copy); }).catch(function () {});
-        return response;
-      }).catch(function () {
-        return caches.match(request).then(function (hit) {
-          return hit || caches.match('/');
-        });
-      })
+      fetch(request).catch(function () { return caches.match(OFFLINE_URL); })
     );
   }
 });

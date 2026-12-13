@@ -97,7 +97,13 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/static/pwa/sw.js', { scope: '/' }).catch(function () {});
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function (registration) {
+        document.documentElement.setAttribute('data-sw-scope', registration.scope);
+      }).catch(function (error) {
+        // Say so instead of failing quietly: an install with no worker is not installable.
+        document.documentElement.setAttribute('data-sw-error', String(error && error.name || error));
+        if (window.console) console.warn('FMTY: service worker did not register', error);
+      });
     });
   }
 

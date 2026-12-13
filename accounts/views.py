@@ -28,6 +28,28 @@ def robots_txt(request):
     return HttpResponse(body, content_type="text/plain; charset=utf-8")
 
 
+def service_worker(request):
+    """Serve the service worker from the root path.
+
+    A worker served from /static/pwa/ could only control /static/pwa/ unless the
+    response carried Service-Worker-Allowed, and the browser silently refuses a
+    registration whose scope it does not allow. Serving it here gives it the root
+    scope the app needs, with the right content type.
+    """
+    path = settings.BASE_DIR / "static" / "pwa" / "sw.js"
+    with open(path, encoding="utf-8") as handle:
+        body = handle.read()
+    response = HttpResponse(body, content_type="application/javascript; charset=utf-8")
+    response["Service-Worker-Allowed"] = "/"
+    response["Cache-Control"] = "no-cache"
+    return response
+
+
+def offline(request):
+    """The one page the service worker shows when there is no network."""
+    return render(request, "offline.html")
+
+
 def sitemap_xml(request):
     body = render_to_string(
         "sitemap.xml",

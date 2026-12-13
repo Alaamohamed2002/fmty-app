@@ -16,6 +16,8 @@ urlpatterns = [
     path("", include("feedback.urls")),
     path("", include("notify.urls")),
     path("", include("notes.urls")),
+    path("sw.js", views.service_worker, name="service_worker"),
+    path("offline/", views.offline, name="offline"),
     path("robots.txt", views.robots_txt, name="robots"),
     path("sitemap.xml", views.sitemap_xml, name="sitemap"),
     path("admin/", admin.site.urls),
