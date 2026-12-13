@@ -15,7 +15,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import extraction, ocr, processing, selectors
+from . import extraction, ocr, processing, selectors, summarizer
 from .models import Conversation, Length, Message, PendingUpload, SavedSummary
 
 TITLE_FROM_MESSAGE = 60
@@ -323,7 +323,7 @@ def conversation_messages(request, pk):
         return error("invalid_length", "طول الملخص مش معروف.")
 
     try:
-        summary = processing.summarize(text, length)
+        summary_text, engine = summarizer.summarize(text, length)
     except processing.ProcessingError as exc:
         return error(exc.code, exc.message)
 
@@ -335,9 +335,9 @@ def conversation_messages(request, pk):
     reply = Message.objects.create(
         conversation=conversation,
         role=Message.Role.ASSISTANT,
-        text=summary.text,
-        length=summary.length,
-        engine=summary.engine,
+        text=summary_text,
+        length=length,
+        engine=engine,
     )
     if not conversation.title:
         conversation.title = title_from_text(text)
