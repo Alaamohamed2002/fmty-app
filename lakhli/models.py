@@ -124,6 +124,16 @@ class SavedSummary(models.Model):
         return f"{self.title} (#{self.pk})"
 
 
+def new_upload_token():
+    """A fresh token per upload.
+
+    The default has to be a callable: ``uuid.uuid4().hex`` written inline is evaluated
+    once when the module loads, so every row got the same token and the second upload
+    of the day died on the unique constraint.
+    """
+    return uuid.uuid4().hex
+
+
 class PendingUpload(models.Model):
     """A file arriving in pieces, owned by one account.
 
@@ -136,7 +146,7 @@ class PendingUpload(models.Model):
     TTL_HOURS = 6
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    token = models.CharField(max_length=32, unique=True, default=uuid.uuid4().hex[:32])
+    token = models.CharField(max_length=32, unique=True, default=new_upload_token)
     filename = models.CharField(max_length=255)
     content_type = models.CharField(max_length=120, blank=True, default="")
     total_bytes = models.BigIntegerField(default=0)

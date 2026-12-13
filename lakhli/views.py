@@ -196,6 +196,7 @@ def upload_create(request):
     PendingUpload.prune()
     row = PendingUpload(
         user=request.user,
+        token=PendingUpload._meta.get_field("token").get_default(),
         filename=(data.get("filename") or "upload.pdf")[:255],
         content_type=(data.get("content_type") or "")[:120],
         total_bytes=total,

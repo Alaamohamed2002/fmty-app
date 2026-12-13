@@ -37,6 +37,12 @@ class ChunkedUploadTests(TestCase):
             content_type="application/octet-stream",
         )
 
+    def test_two_uploads_in_a_row_get_different_tokens(self):
+        """The token default has to be a callable, or the second upload of the day dies."""
+        first = self.start()
+        second = self.start()
+        self.assertNotEqual(first["upload_id"], second["upload_id"])
+
     def test_a_pdf_arrives_in_pieces_and_is_summarised(self):
         created = self.start()
         token = created["upload_id"]
