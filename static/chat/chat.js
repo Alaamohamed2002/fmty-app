@@ -1,9 +1,8 @@
-/* FMTY اشرحلي: one chat page. Type a question, or attach a lesson first.
+/* FMTY اشرحلي: one chat page, saved per account.
 
-   The question is answered on the server through Gemini; the key never leaves the
-   server. Nothing has to be chosen before asking: a question with no lesson attached
-   is a general question, answered on its own. A PDF or a photo can be attached as the
-   lesson, and it goes up in slices so size is not the thing that stops her.
+   Type a question or attach a lesson file. A question with nothing attached is a
+   general question. Every exchange is stored on the server against the signed-in
+   account, and the list button shows earlier chats to come back to.
 */
 (function () {
   'use strict';
@@ -15,6 +14,7 @@
     question_required: 'Type your question first.',
     question_too_long: 'That question is long. Shorten it a little.',
     lesson_too_short: 'That text is too short. Paste the whole lesson.',
+    no_file_attached: 'No file is attached to that question. Attach the file or the photo first, then ask about it.',
     throttled: 'You reached the questions limit for this hour. Try again in a while.',
     upload_missing: 'The upload expired. Attach the file again.',
     upload_incomplete: 'The file did not finish uploading. Try again.',
@@ -22,7 +22,7 @@
     pdf_no_text: 'We could not read any words from that file. Try a clearer photo or paste the text.',
     pdf_locked: 'That PDF is locked with a password, so we cannot read it.',
     pdf_unreadable: 'That file is not readable as a PDF.',
-    key_missing: 'The answer service is not connected right now. Try again later.',
+    key_missing: 'The answer service is not set up on the server yet.',
     busy: 'The service is busy right now. Try again in a moment.',
     upstream: 'The service did not answer. Try again.',
     timed_out: 'The answer took too long. Try again.',
@@ -31,15 +31,16 @@
   };
 
   var S = {
-    messages: [],   // {role: 'you'|'app', text}
+    screen: 'chat',      // chat | list
+    threads: [],
+    threadId: null,
+    messages: [],        // {role, text}
     question: '',
-    busy: false,
     attach: null,
     attachName: '',
-    pct: 0,
+    busy: false,
     status: '',
-    lessonId: null,
-    lessonTitle: ''
+    loadingList: false
   };
 
   function en() { return window.FMTY_I18N && window.FMTY_I18N.get() === 'en'; }
@@ -78,6 +79,28 @@
     });
   }
 
+  function when(iso) {
+    if (!iso) return '';
+    var date = new Date(iso);
+    var today = new Date();
+    var midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+    var day = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    if (day === midnight) return T('النهارده', 'Today');
+    if (day === midnight - 86400000) return T('امبارح', 'Yesterday');
+    return date.toLocaleDateString(en() ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'short' });
+  }
+
+  function fileSize(bytes) {
+    if (!bytes) return '';
+    var kb = bytes / 1024;
+    return kb >= 1024 ? Math.round(kb / 1024) + T(' ميجا', ' MB') : Math.max(1, Math.round(kb)) + T(' كيلو', ' KB');
+  }
+
+  var CLIP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5 12.3 19a4.2 4.2 0 0 1-6-6l8-8a2.8 2.8 0 0 1 4 4l-8 8a1.4 1.4 0 0 1-2-2l7.3-7.3"/></svg>';
+  var ARROW = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>';
+  var X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  var LIST = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>';
+
   function bubbles() {
     if (!S.messages.length && !S.busy) {
       return '<p class="empty">' + T(
@@ -85,60 +108,68 @@
         'Ask anything: a question about a lesson, or a general question. If you have the lesson file, attach it with the question.'
       ) + '</p>';
     }
-    return S.messages.map(function (message) {
-      var cls = message.role === 'you' ? 'm u' : 'm a';
+    return '<div class="msgs">' + S.messages.map(function (message) {
+      var cls = message.role === 'user' ? 'm u' : 'm a';
       return '<div class="' + cls + '" dir="auto">' + esc(message.text) + '</div>';
     }).join('') + (S.busy
       ? '<div class="m a thinking" dir="auto"><span class="dots"></span>' + esc(S.status || T('بيفكر…', 'Thinking…')) + '</div>'
-      : '');
+      : '') + '</div>';
   }
 
-  function attachChip() {
+  function attachPill() {
     if (!S.attach) return '';
-    return '<div class="lesson-chip"><span>' + T('الملف: ', 'File: ') + '</span><b dir="auto">' + esc(S.attachName) + '</b>' +
-      '<button class="chip-change" type="button" data-act="clear-attach">' + T('شيله', 'Remove') + '</button></div>';
+    return '<div class="attachpill"><span class="tile">' + (S.attachName.toLowerCase().endsWith('.pdf') ? 'PDF' : T('صورة', 'IMG')) + '</span>' +
+      '<b dir="auto">' + esc(S.attachName) + '</b><span class="sz">' + esc(fileSize(S.attach.size)) + '</span>' +
+      '<button class="x" type="button" data-act="clear-attach" aria-label="' + T('شيل الملف', 'Remove the file') + '">' + X + '</button></div>';
   }
 
-  function lessonChip() {
-    if (!S.lessonId) return '';
-    return '<div class="lesson-chip"><span>' + T('بتسألي عن: ', 'Asking about: ') + '</span><b dir="auto">' + esc(S.lessonTitle) + '</b>' +
-      '<button class="chip-change" type="button" data-act="clear-lesson">' + T('شيله', 'Remove') + '</button></div>';
-  }
-
-  function screen() {
+  function chatScreen() {
     return '' +
-      '<div class="view">' +
-        '<p class="tag">' + T('اسأل', 'Ask') + '</p>' +
-        '<h1>' + T('اسألي أي حاجة، وأنا أجاوبك.', 'Ask anything and I will answer.') + '</h1>' +
-        '<p class="sub">' + T(
-          'اكتبي سؤالك، ولو عايزة الجواب من درس معيّن ارفعي الملف أو الصورة معاه.',
-          'Type your question, and if you want the answer from a lesson, attach the file or the photo with it.'
-        ) + '</p>' +
-        lessonChip() + attachChip() +
-        '<div class="msgs" id="msgs" aria-live="polite">' + bubbles() + '</div>' +
-        '<form class="ask" id="ask-form" autocomplete="off">' +
-          '<label class="sr" for="askin">' + T('اكتبي سؤالك', 'Type your question') + '</label>' +
-          '<input class="range" id="askin" type="text" maxlength="500" value="' + esc(S.question) + '" placeholder="' + T('اسألي أي حاجة…', 'Ask anything…') + '">' +
-          '<label class="ico attach" for="attach-file" title="' + T('ارفع ملف الدرس', 'Attach the lesson file') + '">' +
-            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5 12.3 19a4.2 4.2 0 0 1-6-6l8-8a2.8 2.8 0 0 1 4 4l-8 8a1.4 1.4 0 0 1-2-2l7.3-7.3"/></svg>' +
-            '<span class="sr">' + T('ارفع ملف الدرس', 'Attach the lesson file') + '</span>' +
-          '</label>' +
+      '<div class="toprow"><div class="tag">' + T('اسأل', 'Ask') + '</div>' +
+        '<button class="listbtn" type="button" data-act="open-list">' + LIST + T('المحادثات', 'Chats') + '</button></div>' +
+      '<h1>' + T('اسألي أي حاجة، وأنا أجاوبك.', 'Ask anything and I will answer.') + '</h1>' +
+      '<p class="sub">' + T(
+        'اكتبي سؤالك، ولو عايزة الجواب من درس معيّن ارفعي الملف أو الصورة معاه.',
+        'Type your question, and if you want the answer from a lesson, attach the file or the photo with it.'
+      ) + '</p>' +
+      '<div class="thread" id="thread">' + bubbles() + '</div>' +
+      '<div class="dock">' + attachPill() +
+        '<form class="pill" id="ask-form" autocomplete="off">' +
+          '<label class="plus" for="attach-file" title="' + T('ارفع ملف الدرس', 'Attach the lesson file') + '">' + CLIP +
+            '<span class="sr">' + T('ارفع ملف الدرس', 'Attach the lesson file') + '</span></label>' +
           '<input id="attach-file" type="file" accept="application/pdf,.pdf,image/*" hidden>' +
-          '<button class="btn" type="submit" id="ask-send"' + (S.busy ? ' disabled' : '') + '>' + T('اسألي', 'Ask') + '</button>' +
+          '<label class="sr" for="askin">' + T('اكتبي سؤالك', 'Type your question') + '</label>' +
+          '<input id="askin" type="text" maxlength="500" value="' + esc(S.question) + '" placeholder="' + T('اسألي أي حاجة…', 'Ask anything…') + '">' +
+          '<button class="round" type="submit" id="ask-send"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '<span class="spin"></span>' : ARROW) + '</button>' +
         '</form>' +
-        '<p class="hint disclosure">' + T(
-          'السؤال، والملف لو رفعتيه، بيتبعتوا لخدمة ذكاء اصطناعي من جوجل عشان تجاوب، والخطة المجانية معناها إن جوجل ممكن تستخدم البيانات لتحسين خدماتها.',
-          'The question, and the file if you attach one, are sent to an AI service from Google to answer, and on the free plan Google may use that data to improve its services.'
-        ) + '</p>' +
+        '<p class="note">' + T('النموذج ممكن يغلط، راجعي الإجابة.', 'The model can be wrong, so check the answer.') + '</p>' +
       '</div>';
+  }
+
+  function listScreen() {
+    var rows = S.threads.map(function (thread) {
+      return '<button class="chatrow" type="button" data-act="open-thread" data-id="' + thread.id + '">' +
+        '<span class="ct"><b dir="auto">' + esc(thread.title) + '</b>' +
+        '<small>' + when(thread.updated_at) + ' · ' + thread.message_count + T(' رسالة', ' messages') + '</small></span>' +
+        '<span class="chev">‹</span></button>';
+    }).join('');
+    return '' +
+      '<div class="toprow"><div class="tag">' + T('محادثاتي', 'My chats') + '</div>' +
+        '<button class="listbtn" type="button" data-act="new-chat">' + T('محادثة جديدة', 'New chat') + '</button></div>' +
+      '<h1>' + T('ارجعي لأي محادثة.', 'Come back to any chat.') + '</h1>' +
+      '<p class="sub">' + T('محادثاتك محفوظة في حسابك انت لوحدك.', 'Your chats are kept in your account only.') + '</p>' +
+      '<div class="thread">' + (S.loadingList
+        ? '<p class="empty">' + T('بجيب محادثاتك…', 'Loading your chats…') + '</p>'
+        : (rows ? '<div class="chatlist">' + rows + '</div>'
+          : '<p class="empty">' + T('لسه مفيش محادثات. ابدئي بسؤال.', 'No chats yet. Start with a question.') + '</p>')) + '</div>';
   }
 
   function render() {
     var host = $('#view');
     if (!host) return;
-    host.innerHTML = screen();
-    var list = $('#msgs');
-    if (list) list.scrollTop = list.scrollHeight;
+    host.innerHTML = '<div class="view">' + (S.screen === 'list' ? listScreen() : chatScreen()) + '</div>';
+    var thread = $('#thread');
+    if (thread) thread.scrollTop = thread.scrollHeight;
   }
 
   function rememberTyped() {
@@ -146,13 +177,43 @@
     if (input) S.question = input.value;
   }
 
+  function loadThreads() {
+    S.loadingList = true;
+    render();
+    return api('/api/chats/').then(function (data) {
+      S.threads = data.threads || [];
+      S.loadingList = false;
+      render();
+    }).catch(function () {
+      S.loadingList = false;
+      render();
+    });
+  }
+
+  function openThread(id) {
+    return api('/api/chats/' + id + '/').then(function (data) {
+      S.threadId = data.thread.id;
+      S.messages = data.thread.messages.map(function (message) {
+        return { role: message.role, text: message.text };
+      });
+      S.screen = 'chat';
+      render();
+    }).catch(function (error) {
+      S.messages = [{ role: 'assistant', text: error.message }];
+      S.screen = 'chat';
+      render();
+    });
+  }
+
   function send(question) {
-    var body = { question: question };
-    S.messages.push({ role: 'you', text: question });
+    S.messages.push({ role: 'user', text: question });
     S.busy = true;
     S.question = '';
     S.status = S.attach ? T('بنرفع الملف…', 'Uploading the file…') : T('بيفكر…', 'Thinking…');
     render();
+
+    var body = { question: question };
+    if (S.threadId) body.thread_id = S.threadId;
 
     var prep;
     if (S.attach && window.FMTY_UPLOAD) {
@@ -161,15 +222,14 @@
         var line = $('.thinking');
         if (line) line.textContent = S.status;
       }).then(function (uploadId) {
+        body.upload_id = uploadId;
         S.status = T('بنقرا الملف وبنفكر…', 'Reading the file and thinking…');
         var thinking = $('.thinking');
         if (thinking) thinking.textContent = S.status;
-        body.upload_id = uploadId;
         S.attach = null;
         S.attachName = '';
       });
     } else {
-      if (S.lessonId) body.lesson_id = S.lessonId;
       prep = Promise.resolve();
     }
 
@@ -178,16 +238,22 @@
     }).then(function (data) {
       S.busy = false;
       S.status = '';
-      S.messages.push({ role: 'app', text: data.answer });
+      S.threadId = data.thread_id || S.threadId;
+      S.messages.push({ role: 'assistant', text: data.answer });
       render();
       var input = $('#askin');
       if (input) input.focus();
+      loadThreadsQuietly();
     }).catch(function (error) {
       S.busy = false;
       S.status = '';
-      S.messages.push({ role: 'app', text: error.message });
+      S.messages.push({ role: 'assistant', text: error.message });
       render();
     });
+  }
+
+  function loadThreadsQuietly() {
+    api('/api/chats/').then(function (data) { S.threads = data.threads || []; }).catch(function () {});
   }
 
   function onSubmit(event) {
@@ -204,7 +270,9 @@
     if (!button) return;
     var act = button.getAttribute('data-act');
     if (act === 'clear-attach') { S.attach = null; S.attachName = ''; return render(); }
-    if (act === 'clear-lesson') { S.lessonId = null; S.lessonTitle = ''; return render(); }
+    if (act === 'open-list') { S.screen = 'list'; return loadThreads(); }
+    if (act === 'new-chat') { S.screen = 'chat'; S.threadId = null; S.messages = []; return render(); }
+    if (act === 'open-thread') return openThread(Number(button.getAttribute('data-id')));
   }
 
   function onChange(event) {
@@ -247,6 +315,7 @@
         if (found) { S.lessonTitle = found.title; render(); }
       }).catch(function () {});
     }
+    loadThreadsQuietly();
     render();
   }
 

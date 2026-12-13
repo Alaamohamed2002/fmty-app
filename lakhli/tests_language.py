@@ -31,8 +31,8 @@ class LanguageContractTests(TestCase):
         body = self.page().content.decode()
         self.assertIn('data-lang="ar"', body)
         self.assertIn('data-lang="en"', body)
-        self.assertIn("uploaded to our own server", body)
-        self.assertIn("بيترفعوا للسيرفر بتاعنا", body)
+        self.assertIn("The model can be wrong", body)
+        self.assertIn("النموذج ممكن يغلط", body)
 
     def test_the_shared_contract_is_in_the_script(self):
         import pathlib

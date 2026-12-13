@@ -23,11 +23,56 @@ from lakhli import processing as lakhli_processing
 from lakhli import readers
 from lakhli.models import PendingUpload, SavedSummary
 
+from .models import ChatMessage, ChatThread
+
 from . import providers
 
 logger = logging.getLogger(__name__)
 
 QUESTIONS_PER_HOUR = 20
+
+# A question that talks about a file, with no file attached, gets a plain answer instead
+# of a model guessing what the file might contain.
+FILE_WORDS = ("pdf", "بي دي اف", "الملف", "ملف", "الصورة", "صوره", "صورة", "الورقة", "ورقه")
+
+
+TITLE_FROM_QUESTION = 60
+
+
+def title_from_question(question):
+    text = " ".join((question or "").split())
+    if len(text) <= TITLE_FROM_QUESTION:
+        return text or "محادثة"
+    cut = text[:TITLE_FROM_QUESTION]
+    return (cut[: cut.rfind(" ")] if " " in cut else cut).strip() + "…"
+
+
+def thread_json(thread, with_messages=False):
+    data = {
+        "id": thread.pk,
+        "title": thread.title,
+        "created_at": thread.created_at.isoformat(),
+        "updated_at": thread.updated_at.isoformat(),
+        "message_count": thread.messages.count(),
+    }
+    if with_messages:
+        data["messages"] = [
+            {
+                "id": message.pk,
+                "role": message.role,
+                "text": message.text,
+                "source": message.source,
+                "engine": message.engine,
+                "created_at": message.created_at.isoformat(),
+            }
+            for message in thread.messages.all()
+        ]
+    return data
+
+
+def mentions_a_file(question):
+    text = (question or "").lower()
+    return any(word in text for word in FILE_WORDS)
 MIN_LESSON_CHARS = 40
 MAX_PASTED_CHARS = 60_000
 
@@ -95,6 +140,23 @@ def lesson_collection(request):
     )
 
 
+@require_GET
+@login_required
+def thread_collection(request):
+    """The account's saved chats, newest first."""
+    threads = ChatThread.objects.filter(owner=request.user)[:50]
+    return JsonResponse({"threads": [thread_json(thread) for thread in threads]})
+
+
+@require_GET
+@login_required
+def thread_detail(request, pk):
+    thread = ChatThread.objects.filter(pk=pk, owner=request.user).first()
+    if thread is None:
+        return _error("not_found", "مفيش محادثة بالرقم ده عندك.", 404)
+    return JsonResponse({"thread": thread_json(thread, with_messages=True)})
+
+
 @require_POST
 @login_required
 def ask(request, lesson_id=None):
@@ -142,6 +204,29 @@ def ask(request, lesson_id=None):
             # a long lesson is sampled rather than refused
             lesson_text = lakhli_processing.sample_long_text(lesson_text)
 
+    thread = None
+    thread_id = data.get("thread_id")
+    if thread_id:
+        thread = ChatThread.objects.filter(pk=thread_id, owner=request.user).first()
+        if thread is None:
+            return _error("not_found", "مفيش محادثة بالرقم ده عندك.", 404)
+
+    if pending is not None:
+        source_label = "file"
+    elif wanted:
+        source_label = "lesson"
+    elif lesson_text:
+        source_label = "lesson"
+    else:
+        source_label = "general"
+
+    if not lesson_text and pending is None and wanted is None and mentions_a_file(question):
+        return _error(
+            "no_file_attached",
+            "مفيش ملف مرفوع مع السؤال. ارفعي الملف أو الصورة الأول، وبعدين اسألي عليه.",
+            400,
+        )
+
     if questions_used(request.user) >= QUESTIONS_PER_HOUR:
         return _error(
             "throttled",
@@ -159,4 +244,28 @@ def ask(request, lesson_id=None):
         return response
 
     count_question(request.user)
-    return JsonResponse({"answer": text})
+
+    if thread is None:
+        thread = ChatThread.objects.create(
+            owner=request.user, title=title_from_question(question)
+        )
+    ChatMessage.objects.create(
+        thread=thread,
+        role=ChatMessage.Role.USER,
+        text=question,
+        source=source_label,
+    )
+    reply = ChatMessage.objects.create(
+        thread=thread,
+        role=ChatMessage.Role.ASSISTANT,
+        text=text,
+        engine=providers.MODEL,
+    )
+    thread.save(update_fields=["updated_at"])
+    return JsonResponse(
+        {
+            "answer": text,
+            "thread_id": thread.pk,
+            "message_id": reply.pk,
+        }
+    )

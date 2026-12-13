@@ -351,3 +351,64 @@ class PageTests(ChatTestCase):
 
 
 _real_post = providers._post
+
+
+class SavedChatTests(TestCase):
+    """Every exchange is kept against the account, and only its owner can read it."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(email="saver@example.com", password=PASSWORD)
+        self.other = User.objects.create_user(email="other-saver@example.com", password=PASSWORD)
+        self.client.force_login(self.user)
+
+    def ask(self, question="إيه هي عاصمة فرنسا؟", **extra):
+        body = {"question": question}
+        body.update(extra)
+        with self.settings(GEMINI_API_KEY="test-key"):
+            providers._post = lambda url, headers, payload, timeout: provider_reply("باريس.")
+            try:
+                return self.client.post(
+                    reverse("lesson_ask"), data=json.dumps(body), content_type="application/json"
+                )
+            finally:
+                providers._post = _real_post
+
+    def test_a_question_creates_a_thread_with_both_messages(self):
+        from .models import ChatMessage, ChatThread
+
+        response = self.ask()
+        self.assertEqual(response.status_code, 200, response.content)
+        thread_id = response.json()["thread_id"]
+        thread = ChatThread.objects.get(pk=thread_id, owner=self.user)
+        self.assertEqual(thread.messages.count(), 2)
+        self.assertEqual(thread.messages.first().role, ChatMessage.Role.USER)
+        self.assertEqual(thread.messages.last().text, "باريس.")
+        self.assertEqual(thread.messages.last().engine, providers.MODEL)
+
+    def test_a_follow_up_stays_in_the_same_thread(self):
+        from .models import ChatThread
+
+        first = self.ask().json()
+        second = self.ask("وعاصمة إيطاليا؟", thread_id=first["thread_id"]).json()
+        self.assertEqual(second["thread_id"], first["thread_id"])
+        self.assertEqual(ChatThread.objects.filter(owner=self.user).count(), 1)
+        self.assertEqual(ChatThread.objects.get(pk=first["thread_id"]).messages.count(), 4)
+
+    def test_the_list_shows_only_my_threads(self):
+        self.ask()
+        other_client = self.client_class()
+        other_client.force_login(self.other)
+        self.assertEqual(other_client.get(reverse("chat_threads")).json()["threads"], [])
+
+    def test_another_account_cannot_open_my_thread(self):
+        thread_id = self.ask().json()["thread_id"]
+        other_client = self.client_class()
+        other_client.force_login(self.other)
+        self.assertEqual(other_client.get(reverse("chat_thread", args=[thread_id])).status_code, 404)
+        blocked = other_client.post(
+            reverse("lesson_ask"),
+            data=json.dumps({"question": "ها؟", "thread_id": thread_id}),
+            content_type="application/json",
+        )
+        self.assertEqual(blocked.status_code, 404)
