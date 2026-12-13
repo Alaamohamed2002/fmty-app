@@ -147,6 +147,20 @@ while the profile is in restricted mode.
 - Nothing else changed: no secret, no host-specific path, no new setting that has to be
   filled in.
 
+## Installing it as an app (PWA)
+
+`static/pwa/` holds the manifest, the service worker, the install button script and the
+icons built from the gold A artwork. `templates/partials/pwa_head.html` is included in
+every page's `<head>`, and `static/styles.css` styles the button.
+
+The service worker caches only `/static/` files; pages always go to the network first,
+so a stale page never shows old data. Bump `CACHE_VERSION` in `sw.js` when static files
+change.
+
+One thing to know: in production Django caches templates and WhiteNoise builds its file
+index at start-up, so after adding or changing these files the site needs a restart from
+the alwaysdata panel (Web → Sites → Restart).
+
 ## Order of work once she approves
 
 1. Create the host account (her name, her email) and the sending account.
@@ -185,7 +199,14 @@ Model pinned: `gemini-3.5-flash-lite`, the one that was tested live on 12 Dec 20
 
 ## Reading photos and scanned PDFs (tesseract)
 
-Optional. Those two upload paths shell out to the `tesseract` binary, which is a system
-package, not a Python one, and a shared host will not have it. Without it the app says
-so on the page and everything else works. On alwaysdata it would have to be built in
-her home directory; not worth it for a first deployment.
+Those two upload paths shell out to the `tesseract` binary, a system package rather
+than a Python one, plus the two language files in `tessdata/` (5.3 MB, git-ignored).
+
+On the live host both are in place: alwaysdata ships tesseract 5.5.0, and the two
+language files were copied to `~/fmty-app/tessdata/` by hand, because they are not in
+the repository. That copy has to be repeated if the project directory is ever recreated
+from the repo. Checked on 13 Dec 2026 with a real screenshot: the OCR path returned 226
+characters of Arabic.
+
+Without the files the app answers `pdf_unavailable`/`ocr_unavailable` on the page and
+everything else still works.
