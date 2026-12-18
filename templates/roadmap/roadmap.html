@@ -62,7 +62,7 @@
   </main>
 </div>
 <noscript><p class="demo">الصفحة محتاجة جافاسكريبت. / This page needs JavaScript.</p></noscript>
-<script>window.FMTY_ROADMAP = { match: "{% url 'roadmap_match' %}", generate: "{% url 'roadmap_generate' %}", csrf: "{{ csrf_token }}", tracks: {{ tracks|safe }} };</script>
+<script>window.FMTY_ROADMAP = { match: "{% url 'roadmap_match' %}", generate: "{% url 'roadmap_generate' %}", login: "{% url 'login' %}", csrf: "{{ csrf_token }}", tracks: {{ tracks|safe }} };</script>
 <script src="{% static 'lakhli/i18n.js' %}" defer></script>
 <script src="{% static 'roadmap/roadmap.js' %}" defer></script>
 </body>
