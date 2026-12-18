@@ -119,14 +119,29 @@
       '</div>' + '<div class="steps">' + steps + '</div>';
   }
 
+  function trackLabel(track) {
+    return en() ? (track.name_en || track.name_ar) : (track.name_ar || track.name_en);
+  }
+
   function noMatch(data) {
+    // one line per subject: its aliases are the same path, not three paths
     var list = (data.tracks || []).map(function (track) {
-      return '<li><b dir="auto">' + esc(track.name_ar) + '</b> <span dir="auto">(' +
-        (track.keywords || []).map(esc).join('، ') + ')</span></li>';
+      return '<li><b dir="auto">' + esc(trackLabel(track)) + '</b></li>';
     }).join('');
+    var note;
+    if (data.can_generate) {
+      note = T('بس مش مشكلة، بنعملك مسار مخصوص للموضوع ده دلوقتي.',
+        'Not a problem: a path is being built for this subject now.');
+    } else {
+      note = T('سجّلي دخولك وأنا أعملك مسار مخصوص للموضوع ده.',
+        'Sign in and a path is built for this subject.');
+    }
+    var login = (!data.can_generate && (cfg.login || '/login/'))
+      ? ' <a href="' + esc(cfg.login || '/login/') + '">' + T('دخول', 'Sign in') + '</a>' : '';
     return '<div class="card empty-card">' +
       '<p dir="auto"><b>' + esc(data.message) + '</b></p>' +
       (list ? '<ul class="track-list">' + list + '</ul>' : '') +
+      '<p class="hint" dir="auto">' + esc(note) + login + '</p>' +
       '</div>';
   }
 
@@ -157,8 +172,13 @@
       S.busy = false;
       S.result = data;
       render();
-      var track = $('.track');
-      if (track) track.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (data.matched) {
+        var track = $('.track');
+        if (track) track.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      // no ready path is not a dead end: whatever was typed gets a path of its own
+      if (data.can_generate) generate(query, $('#roadmap-result'));
     }).catch(function (error) {
       S.busy = false;
       S.error = error.message;
@@ -169,7 +189,7 @@
 
   /* ---------- the generated path ---------- */
 
-  var GEN = { busy: false, data: null, error: '', needsLogin: false, loginUrl: '/login/' };
+  var GEN = { busy: false, data: null, error: '', needsLogin: false, loginUrl: '/login/', host: null, inline: false };
 
   function genStep(step) {
     var resource = step.resource;
@@ -190,7 +210,7 @@
   }
 
   function renderGenerated() {
-    var host = $('#gen-result');
+    var host = GEN.host || $('#gen-result');
     if (!host) return;
     if (GEN.needsLogin) {
       host.innerHTML = '<p class="hint">' + T('عشان نعمل خريطة لأي موضوع، لازم تكوني داخلة.', 'Building a path for any subject needs you to be signed in.') +
@@ -206,10 +226,16 @@
       return;
     }
     if (!GEN.data) { host.innerHTML = ''; return; }
-    host.innerHTML = GEN.data.steps.map(genStep).join('');
+    var label = GEN.inline
+      ? '<p class="hint" dir="auto">' + T('خريطة اتعملت للموضوع ده. الخطوات بيرتّبها الذكاء الاصطناعي، واللينكات من مصادر اتفحصت بإيدنا بس.',
+          'A path built for this subject. The steps are ordered by AI; every link comes from a source we checked by hand.') + '</p>'
+      : '';
+    host.innerHTML = label + GEN.data.steps.map(genStep).join('');
   }
 
-  function generate(track) {
+  function generate(track, host) {
+    GEN.host = host || $('#gen-result');
+    GEN.inline = host === $('#roadmap-result');
     GEN.busy = true;
     GEN.error = '';
     GEN.data = null;
