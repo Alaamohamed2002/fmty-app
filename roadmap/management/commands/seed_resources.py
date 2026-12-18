@@ -1,8 +1,9 @@
-"""Put the checked front-end resources into the catalogue.
+"""Put the checked resources into the catalogue.
 
 Every row here comes from ``data/tracks.json``, which holds the links a person opened and
-checked on 12 Dec 2026. Nothing is added that was not in that file, and running the
-command twice updates the same rows instead of duplicating them.
+checked. Nothing is added that was not in that file, and running the command twice
+updates the same rows instead of duplicating them. The date defaults to the file's own
+``updated_at``, so a refresh never claims a link was checked on a day it was not.
 """
 from django.core.management.base import BaseCommand
 
@@ -16,12 +17,13 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument(
             "--verified-at",
-            default="2026-12-12",
-            help="The date those links were opened and checked (YYYY-MM-DD).",
+            default=None,
+            help="The date those links were opened and checked (YYYY-MM-DD). "
+            "Defaults to the date the data file records.",
         )
 
     def handle(self, *args, **options):
-        verified_at = options["verified-at"] if "verified-at" in options else options["verified_at"]
+        verified_at = options["verified_at"] or matching.load_tracks().get("updated_at", "2026-12-12")
         created = updated = 0
         kinds = dict(Resource.Kind.choices)
         languages = dict(Resource.Language.choices)
