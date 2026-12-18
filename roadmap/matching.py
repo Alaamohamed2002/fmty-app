@@ -92,16 +92,27 @@ def match(query):
 
 
 def track_names():
-    """What exists, for the plain answer when nothing matches."""
-    return [
-        {
-            "id": track["id"],
-            "name_ar": track.get("name_ar", ""),
-            "name_en": track.get("name_en", ""),
-            "keywords": track.get("keywords", [])[:4],
-        }
-        for track in tracks()
-    ]
+    """What exists, for the plain answer when nothing matches.
+
+    One entry per subject, shown by its name only. The keywords still decide matching,
+    but they are aliases of the same subject, not subjects of their own: offering them
+    made the same path look like three different ones ("فرونت اند، فرونت إند، واجهات
+    أمامية"). A track whose name repeats an earlier one is skipped for the same reason.
+    """
+    seen_ids = set()
+    seen_names = set()
+    names = []
+    for track in tracks():
+        name_ar = track.get("name_ar", "")
+        name_en = track.get("name_en", "")
+        key = normalize(name_ar or name_en or track["id"])
+        if track["id"] in seen_ids or (key and key in seen_names):
+            continue
+        seen_ids.add(track["id"])
+        if key:
+            seen_names.add(key)
+        names.append({"id": track["id"], "name_ar": name_ar, "name_en": name_en})
+    return names
 
 
 def resource_count(track):

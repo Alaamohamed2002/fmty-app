@@ -1,6 +1,7 @@
 """The roadmap page: matching, the content file, and the plain answer when nothing fits."""
 import json
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
@@ -33,6 +34,27 @@ class MatchTests(TestCase):
             track = matching.match(query)
             self.assertIsNotNone(track, query)
             self.assertEqual(track["id"], "frontend")
+
+    def test_the_back_end_is_reachable_in_arabic_and_in_english(self):
+        for query in (
+            "باك اند",
+            "باك إند",
+            "الباك اند",
+            "عايزة أذاكر باك اند",
+            "backend",
+            "Back-End",
+            "back end",
+            "Backend Developer",
+            "django",
+            "دجانجو",
+        ):
+            track = matching.match(query)
+            self.assertIsNotNone(track, query)
+            self.assertEqual(track["id"], "backend", query)
+
+    def test_the_two_paths_do_not_swallow_each_other(self):
+        self.assertEqual(matching.match("فرونت اند")["id"], "frontend")
+        self.assertEqual(matching.match("باك اند")["id"], "backend")
 
     def test_the_arabic_phrase_for_web_development_finds_it(self):
         self.assertEqual(matching.match("تطوير الويب")["id"], "frontend")
@@ -111,8 +133,24 @@ class EndpointTests(TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertFalse(data["matched"])
-        self.assertEqual([track["id"] for track in data["tracks"]], ["frontend"])
+        self.assertEqual([track["id"] for track in data["tracks"]], ["frontend", "backend"])
         self.assertIn("مفيش مسار", data["message"])
+        self.assertFalse(data["can_generate"])
+
+    def test_each_subject_is_offered_once_without_its_aliases(self):
+        data = self.post(query="طب").json()
+        labels = [track["name_ar"] for track in data["tracks"]]
+        self.assertEqual(len(labels), len(set(labels)))
+        self.assertEqual(len(labels), len(matching.tracks()))
+        for track in data["tracks"]:
+            self.assertNotIn("keywords", track)
+
+    def test_a_signed_in_visitor_is_told_a_custom_path_can_be_built(self):
+        user = get_user_model().objects.create_user(email="roadmap-page@example.com", password="Fmty-2026-strong")
+        self.client.force_login(user)
+        data = self.post(query="الطب البيطري").json()
+        self.assertFalse(data["matched"])
+        self.assertTrue(data["can_generate"])
 
     def test_an_empty_query_is_refused(self):
         response = self.post(query="  ")
@@ -129,7 +167,7 @@ class PageTests(TestCase):
         response = self.client.get(reverse("roadmap_page"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "roadmap/roadmap.js")
-        self.assertContains(response, "2026-12-12")
+        self.assertContains(response, matching.load_tracks()["updated_at"])
 
     def test_the_landing_card_points_at_the_roadmap_and_no_longer_says_soon(self):
         response = self.client.get(reverse("home"))

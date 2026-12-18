@@ -87,12 +87,15 @@ def match(request):
 
     track = matching.match(query)
     if track is None:
+        # No ready path is not the end of it: the page can have one built for exactly
+        # what was typed. ``can_generate`` tells it whether that needs a sign-in first.
         return JsonResponse(
             {
                 "matched": False,
                 "query": query,
-                "message": "مفيش مسار بالاسم ده لسه. اللي موجود دلوقتي:",
+                "message": "مفيش مسار جاهز بالاسم ده، بس نقدر نعملك واحد:",
                 "tracks": matching.track_names(),
+                "can_generate": request.user.is_authenticated,
             }
         )
     return JsonResponse({"matched": True, "query": query, "track": _track_json(track)})
@@ -214,18 +217,18 @@ def generate_roadmap(request):
             429,
         )
 
+    # An empty catalogue is not a reason to refuse: the model still orders real steps
+    # for the subject, and every step without a checked source says so on the page.
+    # Refusing here made the whole tool dead for every subject but the curated one.
     resources = _candidates(track)
-    if not Resource.objects.filter(is_active=True).exists():
-        return _api_error(
-            "catalogue_empty",
-            "مفيش مصادر متحقق منها عندنا لسه، فمش هنقدر نعمل خريطة بلينكات حقيقية.",
-            503,
-        )
 
     try:
         steps = generator.generate(track, resources, language)
     except ChatError as error:
-        response = _api_error(error.code, error.message, error.status)
+        message = error.message
+        if error.code == "key_missing":
+            message = "باني الخرائط مش متظبط على السيرفر لسه."
+        response = _api_error(error.code, message, error.status)
         retry_after = getattr(error, "retry_after", None)
         if retry_after:
             response["Retry-After"] = str(retry_after)

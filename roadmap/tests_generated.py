@@ -65,7 +65,7 @@ class GeneratedTestCase(TestCase):
 
 class LinksAreRealTests(GeneratedTestCase):
     def test_a_curated_track_only_ever_links_to_verified_resources(self):
-        front = list(Resource.objects.filter(is_active=True)[:5])
+        front = list(Resource.objects.filter(is_active=True, topics__contains="frontend")[:5])
         self.stub(
             [
                 {"order": index + 1, "title": f"خطوة {index + 1}", "goal": "هدف", "resource_id": resource.pk}
@@ -149,7 +149,7 @@ class LinksAreRealTests(GeneratedTestCase):
         self.assertEqual(steps[1]["title"], "خطوة")
 
     def test_one_resource_is_never_used_twice(self):
-        resource = Resource.objects.filter(is_active=True).first()
+        resource = Resource.objects.filter(is_active=True, topics__contains="frontend").first()
         self.stub(
             [
                 {"order": 1, "title": "خطوة ١", "goal": "هدف", "resource_id": resource.pk},
@@ -291,13 +291,34 @@ class RefusalTests(GeneratedTestCase):
         for _ in range(3):
             self.assertEqual(self.ask("موضوع رقم 0").status_code, 200)
 
-    def test_an_empty_catalogue_never_calls_the_model(self):
+    def test_an_empty_catalogue_still_builds_a_path_without_links(self):
+        # the catalogue being empty used to refuse the whole request, which left the
+        # tool dead for every subject that had no curated path of its own
         Resource.objects.update(is_active=False)
-        self.stub([])
+        self.stub(
+            [
+                {"order": index + 1, "title": f"خطوة {index + 1}", "goal": "هدف", "resource_id": None}
+                for index in range(5)
+            ]
+        )
         response = self.ask("الطب البيطري")
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.json()["error"], "catalogue_empty")
-        self.assertEqual(self.calls, [])
+        self.assertEqual(response.status_code, 201)
+        data = response.json()
+        self.assertEqual(len(data["steps"]), 5)
+        for step in data["steps"]:
+            self.assertIsNone(step["resource"])
+        self.assertIn("مفيش مصادر متاحة", self.calls[0]["contents"][0]["parts"][0]["text"])
+
+    def test_a_subject_with_no_curated_path_still_gets_one(self):
+        self.stub(
+            [
+                {"order": index + 1, "title": f"خطوة {index + 1}", "goal": "هدف", "resource_id": None}
+                for index in range(6)
+            ]
+        )
+        response = self.ask("تحليل البيانات")
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.json()["generated"])
 
 
 class ValidationTests(TestCase):
