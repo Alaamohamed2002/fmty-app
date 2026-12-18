@@ -5,7 +5,7 @@ needs around a lesson, and the material a student needs to study it. This reposi
 the real application, served by Django with a database behind it.
 
 The public demo on GitHub Pages (`Alaamohamed2002/fmty`) is a separate thing: a static
-front end that stays as it is. Nothing here is deployed yet.
+front end that stays as it is. The Django app itself is live at https://fmty.alwaysdata.net/.
 
 ## What is in it
 
@@ -86,4 +86,4 @@ tesseract is not installed.
 - `docs/DEPLOY.md` — what has to be true before the public sees it, and the hosting
   options with their current facts.
 
-Deployment is not done. Nothing in this repository is live.
+The app is deployed and live at https://fmty.alwaysdata.net/ (alwaysdata, Python 3.12, WSGI).
